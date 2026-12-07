@@ -2,7 +2,7 @@ import { getLicitacao } from "@/lib/dados";
 import { montarRaiox } from "@/lib/raiox";
 
 // Busca no PNCP é lenta (fila por causa do limite de requisições)
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/raiox/[id]">) {
   const { id } = await ctx.params;
