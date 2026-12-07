@@ -10,10 +10,34 @@ const fatorValor = (v: number | null) => 1 + Math.log10(Math.max(v ?? 0, 10_000)
 /** Evento que o Raio-X dispara quando acha sinais na empresa. */
 export const EVENTO_SINAIS = "raiox:sinais";
 
+/**
+ * Régua de peso: 10 tracinhos, cada um vale 0,5 (o peso vai até 5).
+ * Tirada da régua de "rating + values" das Morphing Tooltips de Kevin (@keviduk),
+ * recent.design/i/e4yk23h.
+ */
+function Peso({ peso }: { peso: number }) {
+  const cheios = Math.round(Math.min(peso, 5) * 2);
+  return (
+    <span className="peso" role="img" aria-label={`peso ${peso.toLocaleString("pt-BR")} de 5`}>
+      <span className="regua" aria-hidden="true">
+        {Array.from({ length: 10 }, (_, i) => (
+          <i key={i} className={i < cheios ? "on" : undefined} />
+        ))}
+      </span>
+      <span className="mono" aria-hidden="true">
+        {peso.toLocaleString("pt-BR")}
+      </span>
+    </span>
+  );
+}
+
 function Item({ s }: { s: Sinal }) {
   return (
     <li className={s.peso >= 2 ? "" : "low"}>
-      <strong>{s.titulo}</strong>
+      <span className="sinal-cab">
+        <strong>{s.titulo}</strong>
+        <Peso peso={s.peso} />
+      </span>
       <span className="small">{s.detalhe}</span>
       {s.pergunta && (
         <span className="small muted pergunta">
@@ -101,7 +125,7 @@ export function Sinais({ sinais, pontos, valor }: { sinais: Sinal[]; pontos: num
       )}
 
       <p className="small muted" style={{ marginTop: "1.25rem", marginBottom: 0 }}>
-        Barra vermelha pesa mais. Nada aqui prova irregularidade: são perguntas que os dados levantam. <Link href="/sobre">Como é calculado</Link>.
+        A régua ao lado de cada sinal é o peso dele, de 0 a 5; os grifados pesam 2 ou mais. Nada aqui prova irregularidade: são perguntas que os dados levantam. <Link href="/sobre">Como é calculado</Link>.
       </p>
     </>
   );

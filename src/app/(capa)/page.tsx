@@ -72,15 +72,20 @@ export default async function Home() {
 
       <section className="bloco" aria-labelledby="s-mapa">
         <div className="bloco-cab">
-          <h2 id="s-mapa">Toda compra, uma bolinha</h2>
-          <p className="muted">
-            O tamanho é o valor, do maior para o menor. Preenchida: só uma empresa disputou. Vazada: houve disputa ou a prefeitura não informou.
-          </p>
+          <h2 id="s-mapa" className="cab-duplo">
+            Toda compra, uma bolinha. <span className="apagado">Quanto maior, mais dinheiro; preenchida, ninguém concorreu.</span>
+          </h2>
         </div>
         <div className="diagrama">
           <Reticula
             colunas={48}
-            pontos={compras.map((l) => ({ valor: valor(l), sozinha: l.participantes === 1 }))}
+            pontos={compras.map((l) => ({
+              valor: valor(l),
+              sozinha: l.participantes === 1,
+              id: l.id,
+              titulo: manchete(l),
+              meta: `${unidadeCurta(l.unidade)} · ${data(l.dataHomologacao ?? l.dataEdital)}`,
+            }))}
             rotulo={`${compras.length} licitações, das quais ${unicos.length} com uma empresa só na disputa`}
           />
         </div>
@@ -88,8 +93,12 @@ export default async function Home() {
 
       <section className="bloco" aria-labelledby="s-destaques">
         <div className="bloco-cab">
-          <h2 id="s-destaques">Onde olhar primeiro</h2>
-          <p className="muted">As seis licitações que juntam mais perguntas sem resposta e mais dinheiro.</p>
+          <h2 id="s-destaques" className="cab-duplo">
+            Onde olhar primeiro. <span className="apagado">As seis que juntam mais perguntas sem resposta e mais dinheiro.</span>
+          </h2>
+          <Link href="/licitacoes" className="btn btn-primary btn-mini">
+            Ver todas
+          </Link>
         </div>
         <ol className="destaques">
           {destaques.map((l, i) => (
@@ -111,11 +120,6 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-        <p>
-          <Link href="/licitacoes" className="btn">
-            Ver todas, com busca e filtros
-          </Link>
-        </p>
       </section>
     </>
   );

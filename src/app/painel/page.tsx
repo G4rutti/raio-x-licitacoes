@@ -4,6 +4,7 @@ import { getLista } from "@/lib/dados";
 import { brl, brlCurto, pct, unidadeCurta } from "@/lib/format";
 import { nomeKey, type Licitacao } from "@/lib/licitacoes";
 import { Reticula } from "@/components/Reticula";
+import { manchete } from "@/lib/manchete";
 
 export const metadata = { title: "Painel · Raio-X Resende" };
 export const maxDuration = 300;
@@ -112,7 +113,7 @@ export default async function Painel() {
                     </p>
                     <Reticula
                       colunas={20}
-                      pontos={doOrgao.map((l) => ({ valor: valorDe(l), sozinha: l.participantes === 1 }))}
+                      pontos={doOrgao.map((l) => ({ valor: valorDe(l), sozinha: l.participantes === 1, id: l.id, titulo: manchete(l) }))}
                       rotulo={`${unidadeCurta(s.nome)}: ${s.n} licitações, ${s.sozinha} com uma empresa só`}
                     />
                   </div>

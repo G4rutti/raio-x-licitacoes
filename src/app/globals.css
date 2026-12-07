@@ -163,6 +163,35 @@ button:disabled {
   display: grid;
   gap: 0.1rem;
 }
+/* trilho com dobra na página atual (Kevin, @keviduk: recent.design/i/u8fpnli) */
+.trilho {
+  position: relative;
+  padding-left: 1.1rem;
+}
+.trilho-linha {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.trilho-linha path {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition: d 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.trilho-linha .base {
+  stroke: var(--linha-forte);
+}
+.trilho-linha .dobra {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trilho-linha path {
+    transition: none;
+  }
+}
 .lateral nav a {
   display: flex;
   align-items: center;
@@ -173,22 +202,22 @@ button:disabled {
   text-decoration: none;
   color: var(--ink-2);
   font-weight: 500;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s;
 }
 .lateral nav a:hover {
   color: var(--ink);
   background: var(--cartao);
 }
+/* o item atual anda junto com a dobra do trilho */
 .lateral nav a[aria-current="page"] {
   color: var(--ink);
   font-weight: 700;
+  transform: translateX(5px);
 }
-.lateral nav a[aria-current="page"]::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  background: var(--ink);
-  border-radius: 50%;
-  margin-right: 0.55rem;
+@media (prefers-reduced-motion: reduce) {
+  .lateral nav a {
+    transition: none;
+  }
 }
 .lateral-pe {
   margin-top: auto;
@@ -260,6 +289,17 @@ main {
   .lateral nav a {
     white-space: nowrap;
     margin: 0;
+  }
+  .trilho {
+    padding-left: 0;
+  }
+  .trilho-linha {
+    display: none;
+  }
+  .lateral nav a[aria-current="page"] {
+    transform: none;
+    box-shadow: inset 0 -2px 0 var(--ink);
+    border-radius: 0;
   }
   .lateral-pe {
     margin: 0 0 0 auto;
@@ -443,8 +483,28 @@ h3 {
   padding: 2.5rem 0;
   border-top: 1px solid var(--ink);
 }
+/* cabeçalho de seção em duas tonalidades, com a ação à direita
+   (a estrutura vem das seções da Mintlify: recent.design/i/me1vq8t) */
 .bloco-cab {
-  max-width: 62ch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.cab-duplo {
+  max-width: 34ch;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--ink);
+}
+.btn-mini {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  font-size: 0.88rem;
 }
 .bloco-cab p {
   margin: 0;
@@ -459,10 +519,95 @@ h3 {
 .reticula {
   margin: 0;
 }
+.reticula-area {
+  position: relative;
+}
 .reticula svg {
   width: 100%;
   height: auto;
   display: block;
+}
+.reticula svg.vivo circle {
+  cursor: pointer;
+}
+.reticula .foco {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+/* ficha do ponto (Kevin, @keviduk: recent.design/i/e4yk23h) */
+.ficha {
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+  max-width: 280px;
+  --tx: -50%;
+  --ty: calc(-100% - 12px);
+  --seta: 50%;
+  transform: translate(var(--tx), var(--ty));
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.7rem 0.8rem 0.75rem;
+  background: var(--ink);
+  color: var(--fundo);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  pointer-events: none;
+  animation: ficha-entra 0.14s ease-out;
+}
+.ficha::after {
+  content: "";
+  position: absolute;
+  left: var(--seta);
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+  transform: translateX(-50%) rotate(45deg);
+}
+.ficha.baixo {
+  --ty: 14px;
+}
+.ficha.esq {
+  --tx: -18px;
+  --seta: 18px;
+}
+.ficha.dir {
+  --tx: calc(-100% + 18px);
+  --seta: calc(100% - 18px);
+}
+.ficha.baixo::after {
+  bottom: auto;
+  top: -5px;
+}
+.ficha-titulo {
+  font-weight: 700;
+  font-size: 0.86rem;
+  margin-bottom: 0.15rem;
+}
+.ficha-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid color-mix(in srgb, var(--fundo) 22%, transparent);
+}
+.ficha-linha span:first-child,
+.ficha-meta {
+  opacity: 0.72;
+}
+.ficha-linha .v {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes ficha-entra {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ficha {
+    animation: none;
+  }
 }
 .reticula .on {
   fill: var(--ink);
@@ -966,9 +1111,42 @@ h3 {
   -webkit-box-decoration-break: clone;
   padding: 0 0.1em;
 }
-.signals li > span:first-of-type {
+.sinal-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.signals li > .small:not(.pergunta) {
   display: block;
   margin-top: 0.35rem;
+}
+/* régua de peso: 10 tracinhos de 0,5 (Kevin, @keviduk: recent.design/i/e4yk23h) */
+.peso {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+}
+.regua {
+  display: inline-flex;
+  gap: 2px;
+}
+.regua i {
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--linha);
+}
+.regua i.on {
+  background: var(--ink);
+}
+.peso .mono {
+  min-width: 2.2ch;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  text-align: right;
 }
 .signals .pergunta {
   display: block;
