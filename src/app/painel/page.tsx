@@ -113,7 +113,7 @@ export default async function Painel() {
                     <Reticula
                       colunas={20}
                       pontos={doOrgao.map((l) => ({ valor: valorDe(l), sozinha: l.participantes === 1 }))}
-                      rotulo={`${unidadeCurta(s.nome)}: ${s.n} licitações, ${s.sozinha} com uma única empresa`}
+                      rotulo={`${unidadeCurta(s.nome)}: ${s.n} licitações, ${s.sozinha} com uma empresa só`}
                     />
                   </div>
                 );

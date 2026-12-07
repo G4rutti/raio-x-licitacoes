@@ -99,7 +99,7 @@ export default async function Home() {
             </p>
             <Reticula
               pontos={compras.map((l) => ({ valor: l.valorHomologado ?? l.valorEstimado ?? 0, sozinha: l.participantes === 1 }))}
-              rotulo={`${compras.length} licitações, das quais ${unicos.length} com uma única empresa na disputa`}
+              rotulo={`${compras.length} licitações, das quais ${unicos.length} com uma empresa só na disputa`}
             />
             <p className="small muted">
               {unicos.length.toLocaleString("pt-BR")} das {compras.length.toLocaleString("pt-BR")} compras ({pct(comParticipantes ? unicos.length / comParticipantes : 0, 0)} das que informam
