@@ -1,10 +1,10 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { getLista } from "@/lib/dados";
-import Link from "next/link";
-import { brlCurto, data, objetoTitulo, pct, unidadeCurta } from "@/lib/format";
+import { brlCurto, data, pct, unidadeCurta } from "@/lib/format";
 import { manchete } from "@/lib/manchete";
-import { Lista, type LinhaLista } from "@/components/Lista";
 import { Reticula } from "@/components/Reticula";
+import { ErroTce } from "@/components/ErroTce";
 
 export default async function Home() {
   await connection();
@@ -13,155 +13,110 @@ export default async function Home() {
   try {
     lista = await getLista();
   } catch (e) {
-    return (
-      <div className="wrap">
-        <div className="state err" role="alert">
-          <h2>O TCE-RJ não respondeu agora</h2>
-          <p className="muted">
-            A lista sai da API de dados abertos do TCE-RJ, que às vezes demora ou cai. Tente de novo em alguns minutos.
-          </p>
-          <p className="small mono">{e instanceof Error ? e.message : String(e)}</p>
-        </div>
-      </div>
-    );
+    return <ErroTce erro={e} />;
   }
 
   const L = lista.licitacoes;
   // compras de verdade: sem venda de folha a banco e sem valor com erro de cadastro
   const compras = L.filter((l) => l.natureza === "despesa" && !l.inconsistencia);
+  const valor = (l: (typeof L)[number]) => l.valorHomologado ?? l.valorEstimado ?? 0;
   const unicos = compras.filter((l) => l.participantes === 1);
-  const valorUnicos = unicos.reduce((t, l) => t + (l.valorHomologado ?? l.valorEstimado ?? 0), 0);
+  const valorUnicos = unicos.reduce((t, l) => t + valor(l), 0);
+  const totalCompras = compras.reduce((t, l) => t + valor(l), 0);
   const comParticipantes = compras.filter((l) => l.participantes !== null).length;
-  const totalCompras = compras.reduce((t, l) => t + (l.valorHomologado ?? l.valorEstimado ?? 0), 0);
   const comSinais = compras.filter((l) => l.sinais.some((s) => s.peso >= 2)).length;
-  const [lider, ...resto] = compras;
-  const chamadas = resto.slice(0, 3);
-
-  const linhas: LinhaLista[] = L.map((l) => ({
-    id: l.id,
-    ano: l.ano,
-    unidade: l.unidade,
-    edital: l.edital,
-    objeto: (() => {
-      const t = objetoTitulo(l.objeto);
-      return t.length > 150 ? t.slice(0, 150) + "…" : t;
-    })(),
-    valor: l.valorHomologado ?? l.valorEstimado,
-    homologado: l.valorHomologado !== null,
-    participantes: l.participantes,
-    vencedor: l.vencedores[0]?.nome ?? null,
-    maisVencedores: Math.max(0, l.vencedores.length - 1),
-    sinais: l.sinais.slice(0, 3).map((s) => ({ t: s.titulo, forte: s.peso >= 2 })),
-    forte: l.sinais.some((s) => s.peso >= 2),
-    pontos: l.pontos,
-    data: l.dataHomologacao ?? l.dataEdital,
-  }));
-
-  const corpo = lider ? lider.sinais.slice(0, 3) : [];
-  const pergunta = lider?.sinais.find((x) => x.pergunta)?.pergunta;
+  const destaques = compras.slice(0, 6);
 
   return (
     <>
-      <div className="wrap">
-        <div className="capa-grid">
-          {lider && (
-            <article className="lead" aria-labelledby="manchete">
-              <p className="kicker">
-                {unidadeCurta(lider.unidade)} · {lider.edital ?? lider.processoTce} · {data(lider.dataHomologacao ?? lider.dataEdital)}
-              </p>
-              <h1 id="manchete">
-                <Link href={`/licitacao/${lider.id}`}>{manchete(lider)}</Link>
-              </h1>
-              <p className="dek">{objetoTitulo(lider.objeto)}</p>
-              <p className="byline">Por Raio-X, com dados do TCE-RJ · {lider.pontos.toLocaleString("pt-BR")} pontos de atenção, a maior nota da edição</p>
-              <div className="cols">
-                {corpo.map((x, i) => (
-                  <p key={x.id} className={i === 0 ? "capitular" : undefined}>
-                    {x.detalhe}
-                  </p>
-                ))}
-                {pergunta && <blockquote className="olho">“{pergunta}”</blockquote>}
-                <p>
-                  <Link href={`/licitacao/${lider.id}`} className="continua">
-                    Abrir o Raio-X completo, com a empresa, os itens e o pedido de documentos
-                  </Link>
-                </p>
-              </div>
-            </article>
-          )}
-
-          <aside className="figura" aria-labelledby="fig1">
-            <p className="fig-num" id="fig1">
-              Fig. 1 · Toda licitação de {lista.anos.join(" e ")}, uma bolinha cada
-            </p>
-            <p className="fig-titulo">
-              <strong>{brlCurto(valorUnicos)}</strong> em compras com uma empresa só na disputa
-            </p>
-            <Reticula
-              pontos={compras.map((l) => ({ valor: l.valorHomologado ?? l.valorEstimado ?? 0, sozinha: l.participantes === 1 }))}
-              rotulo={`${compras.length} licitações, das quais ${unicos.length} com uma empresa só na disputa`}
-            />
-            <p className="small muted">
-              {unicos.length.toLocaleString("pt-BR")} das {compras.length.toLocaleString("pt-BR")} compras ({pct(comParticipantes ? unicos.length / comParticipantes : 0, 0)} das que informam
-              participantes) não tiveram concorrente. Sem concorrente, ninguém puxa o preço pra baixo.
-            </p>
-          </aside>
-        </div>
-
-        {chamadas.length > 0 && (
-          <section className="chamadas" aria-label="Outras licitações em destaque">
-            {chamadas.map((c) => (
-              <article key={c.id}>
-                <p className="kicker">
-                  {unidadeCurta(c.unidade)} <span className="stamp">{c.pontos.toLocaleString("pt-BR")}</span>
-                </p>
-                <h2>
-                  <Link href={`/licitacao/${c.id}`}>{manchete(c)}</Link>
-                </h2>
-                <p className="small">{c.sinais[0]?.detalhe}</p>
-              </article>
-            ))}
-          </section>
-        )}
-
-        <div className="ledger" aria-label="Resumo da edição">
-          <div>
-            <div className="l">[ licitações ]</div>
-            <div className="n">{L.length.toLocaleString("pt-BR")}</div>
-          </div>
-          <div>
-            <div className="l">[ valor das compras ]</div>
-            <div className="n">{brlCurto(totalCompras)}</div>
-          </div>
-          <div>
-            <div className="l">[ compras sem disputa ]</div>
-            <div className="n ink">{unicos.length.toLocaleString("pt-BR")}</div>
-          </div>
-          <div>
-            <div className="l">[ compras com sinal forte ]</div>
-            <div className="n">{comSinais.toLocaleString("pt-BR")}</div>
-          </div>
-        </div>
-        <p className="small muted nota-base">
-          {L.length - compras.length > 0
-            ? `As compras não incluem ${L.length - compras.length} licitação(ões) em que a prefeitura recebe dinheiro ou com valor cadastrado errado; elas continuam no índice abaixo.`
-            : null}
+      <section className="topo" aria-labelledby="manchete">
+        <p className="rotulo">
+          {lista.anos.join(" e ")} · {compras.length.toLocaleString("pt-BR")} compras informadas ao TCE-RJ
         </p>
+        <h1 id="manchete" className="gigante">
+          <span className="grifo">{brlCurto(valorUnicos)}</span> <span className="apagado">em compras com uma empresa só na disputa.</span>
+        </h1>
+        <p className="intro">
+          Em {pct(comParticipantes ? unicos.length / comParticipantes : 0, 0)} das licitações da Prefeitura de {lista.municipio.nome} com participantes
+          informados, ninguém concorreu com quem ganhou. Sem concorrente, nada puxa o preço pra baixo. Cada licitação abaixo abre num Raio-X com a
+          empresa, os itens, o que não fecha e o que pedir à prefeitura.
+        </p>
+        <div className="acoes">
+          <Link href="/licitacoes" className="btn btn-primary">
+            Ver as {L.length.toLocaleString("pt-BR")} licitações
+          </Link>
+          <Link href="/painel" className="btn">
+            Órgãos e empresas
+          </Link>
+        </div>
+      </section>
 
-        <h2 className="secao-indice">Índice das licitações</h2>
+      <section className="numeros" aria-label="Números do período">
+        <div className="cartao">
+          <span className="n">{pct(totalCompras ? valorUnicos / totalCompras : 0, 0)}</span>
+          <span className="l">do valor gasto sem disputa</span>
+        </div>
+        <div className="cartao">
+          <span className="n">{unicos.length.toLocaleString("pt-BR")}</span>
+          <span className="l">licitações com uma empresa só</span>
+        </div>
+        <div className="cartao">
+          <span className="n">{brlCurto(totalCompras)}</span>
+          <span className="l">em compras no período</span>
+        </div>
+        <div className="cartao">
+          <span className="n">{comSinais.toLocaleString("pt-BR")}</span>
+          <span className="l">com pelo menos um sinal forte</span>
+        </div>
+      </section>
 
-        {lista.avisos.length > 0 && (
-          <div className="state" role="status">
-            {lista.avisos.map((a) => (
-              <p key={a} className="small" style={{ margin: 0 }}>
-                {a}
-              </p>
-            ))}
-          </div>
-        )}
+      <section className="bloco" aria-labelledby="s-mapa">
+        <div className="bloco-cab">
+          <h2 id="s-mapa">Toda compra, uma bolinha</h2>
+          <p className="muted">
+            O tamanho é o valor, do maior para o menor. Preenchida: só uma empresa disputou. Vazada: houve disputa ou a prefeitura não informou.
+          </p>
+        </div>
+        <div className="diagrama">
+          <Reticula
+            colunas={48}
+            pontos={compras.map((l) => ({ valor: valor(l), sozinha: l.participantes === 1 }))}
+            rotulo={`${compras.length} licitações, das quais ${unicos.length} com uma empresa só na disputa`}
+          />
+        </div>
+      </section>
 
-        <Lista linhas={linhas} />
-      </div>
+      <section className="bloco" aria-labelledby="s-destaques">
+        <div className="bloco-cab">
+          <h2 id="s-destaques">Onde olhar primeiro</h2>
+          <p className="muted">As seis licitações que juntam mais perguntas sem resposta e mais dinheiro.</p>
+        </div>
+        <ol className="destaques">
+          {destaques.map((l, i) => (
+            <li key={l.id}>
+              <Link href={`/licitacao/${l.id}`}>
+                <span className="pos">{String(i + 1).padStart(2, "0")}</span>
+                <span className="corpo">
+                  <span className="meta">
+                    {unidadeCurta(l.unidade)} · {l.edital ?? l.processoTce} · {data(l.dataHomologacao ?? l.dataEdital)}
+                  </span>
+                  <span className="titulo">{manchete(l)}</span>
+                  {l.sinais[0] && <span className="motivo">{l.sinais[0].detalhe}</span>}
+                </span>
+                <span className="pts">
+                  <span className="stamp">{l.pontos.toLocaleString("pt-BR")}</span>
+                  <span className="meta">pontos</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <p>
+          <Link href="/licitacoes" className="btn">
+            Ver todas, com busca e filtros
+          </Link>
+        </p>
+      </section>
     </>
   );
 }

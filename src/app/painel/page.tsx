@@ -77,15 +77,15 @@ export default async function Painel() {
           </div>
           <dl className="ficha-rapida" aria-label="Números do painel">
             <div>
-              <dt>[ do valor sem disputa ]</dt>
+              <dt>Do valor sem disputa</dt>
               <dd className="grande">{pct(total ? totalSozinha / total : 0, 0)}</dd>
             </div>
             <div>
-              <dt>[ fica com as 10 maiores empresas ]</dt>
+              <dt>Fica com as 10 maiores empresas</dt>
               <dd>{pct(total ? top10 / total : 0, 0)}</dd>
             </div>
             <div>
-              <dt>[ empresas diferentes que venceram ]</dt>
+              <dt>Empresas diferentes que venceram</dt>
               <dd>{empresas.length.toLocaleString("pt-BR")}</dd>
             </div>
           </dl>

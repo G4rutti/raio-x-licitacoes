@@ -1,13 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/unifrakturmaguntia/400.css";
-import "@fontsource/old-standard-tt/400.css";
-import "@fontsource/old-standard-tt/400-italic.css";
-import "@fontsource/old-standard-tt/700.css";
-import "@fontsource-variable/libre-franklin";
-import "@fontsource/courier-prime/400.css";
-import "@fontsource/courier-prime/700.css";
+import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
-import { Masthead } from "@/components/Masthead";
+import { Lateral } from "@/components/Lateral";
 
 export const metadata: Metadata = {
   title: "Raio-X das licitações de Resende",
@@ -16,7 +11,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f4" },
+    { media: "(prefers-color-scheme: light)", color: "#e6e8e9" },
     { media: "(prefers-color-scheme: dark)", color: "#111213" },
   ],
 };
@@ -34,7 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip" href="#conteudo">
           Pular para o conteúdo
         </a>
-        <Masthead />
+        <div className="casca">
+          <Lateral />
+          <div className="coluna">
         <main id="conteudo">{children}</main>
         <footer className="colophon">
           <div className="wrap">
@@ -49,6 +46,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </p>
           </div>
         </footer>
+          </div>
+        </div>
       </body>
     </html>
   );

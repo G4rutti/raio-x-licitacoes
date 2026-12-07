@@ -58,7 +58,6 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
           </div>
           <h1 className="titulo-materia">{manchete(l)}</h1>
           <p className="dek">{objetoTitulo(l.objeto)}</p>
-          <p className="byline">Por Raio-X, com dados do TCE-RJ, do PNCP e da Receita</p>
           <p className="abertura">
             {l.participantes === null ? (
               <>O município não informou ao TCE-RJ quantas empresas participaram.</>
@@ -88,20 +87,20 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
           </div>
           <dl className="ficha-rapida" aria-label="Ficha rápida">
             <div>
-              <dt>[ valor ]</dt>
+              <dt>Valor</dt>
               <dd className="grande">{brl(l.valorHomologado ?? l.valorEstimado)}</dd>
               <dd className="small muted">{l.valorHomologado !== null ? "homologado" : "estimado"}</dd>
             </div>
             <div>
-              <dt>[ desconto ]</dt>
+              <dt>Desconto</dt>
               <dd>{l.desconto === null ? "não informado" : pct(l.desconto, 1)}</dd>
             </div>
             <div>
-              <dt>[ na disputa ]</dt>
+              <dt>Na disputa</dt>
               <dd>{l.participantes === null ? "não informado" : `${l.participantes} ${l.participantes === 1 ? "empresa" : "empresas"}`}</dd>
             </div>
             <div>
-              <dt>[ pontos ]</dt>
+              <dt>Pontos</dt>
               <dd>
                 <span className={`stamp${l.pontos ? "" : " zero"}`}>{l.pontos.toLocaleString("pt-BR")}</span>
               </dd>

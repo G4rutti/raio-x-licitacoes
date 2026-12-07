@@ -1,61 +1,61 @@
 /*
- * Direção: primeira página de jornal do dinheiro público. Referências: "The Blue
- * Hour" (keshav, recent.design/i/792e5r8), broadsheet impresso em duas tintas, e
- * Tensorlake (Ayush Soni, recent.design/i/wu4fp5s), pelos rótulos entre
- * colchetes e as faixas de dados em células.
+ * Direção: relatório técnico claro, entre a fintech de tipo gigante e o rigor
+ * suíço. Referências: Increase (increase.com, recent.design/i/gum9nh3), pela
+ * base cinza-clara e a manchete enorme em duas tonalidades; X Advertising
+ * (recent.design/i/m3vqhz2), pelo menu fixo na lateral, os cartões de número
+ * e os diagramas de linha fina.
  *
- * Por quê: o app é lido como reportagem com prova, não como painel de produto.
- * Papel neutro, tinta preta e UMA tinta azul de impressão para tudo que é dado
- * de atenção. O azul no lugar do vermelho de alarme é de propósito: o app
- * levanta perguntas, não acusa.
+ * Fora de propósito: nada de verde neon, roxo, gradiente, brilho ou sombra.
+ * O único acento é um amarelo de marca-texto, usado só como grifo atrás do que
+ * pesa, porque é o gesto de quem fiscaliza um documento. Nunca como cor de texto.
  *
- * Tipos (cada um com um papel):
- *  - UnifrakturMaguntia: só o nome "Raio-X", porque a gótica no cabeçalho é a
- *    convenção de nome de jornal; nunca em texto.
- *  - Old Standard TT: títulos, manchetes e números grandes; é a serifa dos
- *    jornais do fim do século XIX, contraste alto, lê bem grande.
- *  - Libre Franklin: corpo e interface; a Franklin Gothic é a sans clássica de
- *    jornal e tem algarismos tabulares para os valores.
- *  - Courier Prime: rótulos de ficha, fólio, processo e CNPJ; é a máquina de
- *    escrever do dossiê, nunca em parágrafo.
- * Dials: ENERGY 3 / RHYTHM 4 / MOTION 1.
+ * Tipos: Schibsted Grotesk (grotesca desenhada para um grupo de jornais
+ * nórdico; pesos de 400 a 900, boa em tamanho gigante e em texto corrido,
+ * algarismos tabulares). IBM Plex Mono só em identificadores (processo, CNPJ)
+ * e na pontuação, que são códigos.
+ * Dials: ENERGY 3 / RHYTHM 3 / MOTION 1.
  */
 
 :root {
-  --paper: #f3f4f4;
-  --panel: #fafbfb;
-  --ink: #141414;
-  --ink-2: #55575a;
-  --line: #d2d4d4;
-  --line-strong: #808284;
-  /* tinta azul de impressão (a segunda tinta do jornal) */
-  --stamp: #2f3b9e;
-  --stamp-bg: #e3e5f2;
-  --ok: #2c6a38;
-  --focus: #2f3b9e;
+  --fundo: #e6e8e9;
+  --papel: #f5f6f6;
+  --cartao: #eef0f0;
+  --ink: #121517;
+  --ink-2: #565c61;
+  --ink-3: #737a80;
+  --linha: #cdd1d3;
+  --linha-forte: #7b8186;
+  /* marca-texto: só fundo de grifo, com texto preto por cima */
+  --grifo: #f2df3a;
+  --grifo-texto: #121517;
+  --focus: #121517;
 
-  --gotica: "UnifrakturMaguntia", "Old English Text MT", serif;
-  --serif: "Old Standard TT", Georgia, "Times New Roman", serif;
-  --sans: "Libre Franklin Variable", "Franklin Gothic Medium", system-ui, sans-serif;
-  --mono: "Courier Prime", "Courier New", ui-monospace, monospace;
+  --sans: "Schibsted Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
-  --r: 2px;
-  --wrap: 1240px;
+  --r: 3px;
+  --lateral: 232px;
   color-scheme: light;
+
+  /* nomes antigos usados pelos componentes */
+  --paper: var(--fundo);
+  --panel: var(--papel);
+  --line: var(--linha);
+  --line-strong: var(--linha-forte);
+  --stamp: var(--ink);
 }
 
 :root[data-theme="dark"] {
-  /* o mesmo jornal impresso em negativo */
-  --paper: #111213;
-  --panel: #18191b;
-  --ink: #ecece8;
-  --ink-2: #a7a8a3;
-  --line: #2e2f31;
-  --line-strong: #707174;
-  --stamp: #a7b0ff;
-  --stamp-bg: #23264a;
-  --ok: #8ccf96;
-  --focus: #a7b0ff;
+  --fundo: #121415;
+  --papel: #1a1d1f;
+  --cartao: #202426;
+  --ink: #eceeef;
+  --ink-2: #a8aeb3;
+  --ink-3: #8c9399;
+  --linha: #2e3336;
+  --linha-forte: #747b80;
+  --grifo: #e8d532;
+  --focus: #eceeef;
   color-scheme: dark;
 }
 
@@ -71,17 +71,22 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--fundo);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.55;
+}
+/* algarismos tabulares só onde valores ficam em coluna: na Schibsted eles
+   também alargam vírgula e ponto, então em texto corrido ficam proporcionais */
+td.num,
+.row .val {
   font-variant-numeric: tabular-nums;
 }
 
 a {
   color: inherit;
-  text-decoration-color: var(--line-strong);
+  text-decoration-color: var(--linha-forte);
   text-underline-offset: 3px;
 }
 a:hover {
@@ -112,156 +117,164 @@ button:disabled {
 .skip:focus {
   left: 1rem;
   top: 1rem;
-  background: var(--panel);
+  background: var(--papel);
   padding: 0.5rem 0.75rem;
   z-index: 10;
 }
 
-.wrap {
-  max-width: var(--wrap);
-  margin: 0 auto;
-  padding: 0 clamp(1rem, 4vw, 2.5rem);
-}
-
-/* ---------- cabeçalho de jornal ---------- */
-.masthead {
-  padding-top: 0.75rem;
-}
-.nameplate {
+/* ---------- casca: menu fixo na lateral + coluna de conteúdo ---------- */
+.casca {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 1.5rem;
-  padding: 0.4rem 0 0.5rem;
+  grid-template-columns: var(--lateral) minmax(0, 1fr);
+  min-height: 100vh;
 }
-.brand {
-  font-family: var(--gotica);
-  font-weight: 400;
-  font-size: clamp(3rem, 7vw, 4.6rem);
-  line-height: 1;
+.lateral {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 1.5rem 1.25rem;
+  border-right: 1px solid var(--linha);
+}
+.marca {
   text-decoration: none;
-  white-space: nowrap;
-  text-align: center;
-  padding: 0 0.25rem;
+  display: block;
 }
-.masthead.capa .brand {
-  font-size: clamp(3.6rem, 12vw, 8.6rem);
+.marca-nome {
+  display: block;
+  font-weight: 900;
+  font-size: 1.75rem;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
-/* orelhas: os boxes dos lados do nome do jornal */
-.ear {
+.marca-sub {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  margin-top: 0.35rem;
+}
+.lateral ul {
+  list-style: none;
   margin: 0;
-  max-width: 230px;
-  border: 1px solid var(--ink);
-  padding: 0.5rem 0.65rem;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+.lateral nav a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  margin: 0 -0.6rem;
+  border-radius: var(--r);
+  text-decoration: none;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.lateral nav a:hover {
+  color: var(--ink);
+  background: var(--cartao);
+}
+.lateral nav a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.lateral nav a[aria-current="page"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--ink);
+  border-radius: 50%;
+  margin-right: 0.55rem;
+}
+.lateral-pe {
+  margin-top: auto;
   font-size: 0.78rem;
-  line-height: 1.35;
   color: var(--ink-2);
 }
-.ear span {
-  display: block;
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--ink);
-  margin-bottom: 0.15rem;
+.lateral-pe p {
+  margin: 0.75rem 0 0;
 }
-.ear.direita {
-  justify-self: end;
-  text-align: right;
-}
-.masthead:not(.capa) .ear {
-  display: none;
-}
-.masthead:not(.capa) .nameplate {
-  grid-template-columns: 1fr;
-  justify-items: start;
-}
-/* linha de data entre fio fino em cima e fio grosso embaixo */
-.dateline {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--ink);
-  border-bottom: 3px solid var(--ink);
-  padding: 0.1rem 0;
-}
-.dateline .data {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 0.95rem;
-  text-transform: none;
-}
-.dateline .data::first-letter {
-  text-transform: uppercase;
-}
-.masthead nav {
-  display: flex;
-  gap: 0.1rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.masthead nav a,
-.masthead nav button {
+.lateral-pe button {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  min-height: 44px;
-  padding: 0 0.7rem;
-  border: 0;
-  background: none;
+  min-height: 40px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--r);
+  background: transparent;
   color: var(--ink);
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -3px;
 }
-.masthead nav a:hover,
-.masthead nav button:hover {
-  border-bottom-color: var(--ink);
+.lateral-pe button:hover {
+  background: var(--ink);
+  color: var(--fundo);
+  border-color: var(--ink);
 }
-.masthead nav a[aria-current="page"],
-.masthead nav button[aria-pressed="true"] {
-  border-bottom-color: var(--stamp);
+.lateral-pe button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--fundo);
 }
-@media (max-width: 760px) {
-  .nameplate,
-  .masthead.capa .nameplate {
-    grid-template-columns: 1fr;
-    justify-items: center;
+
+.coluna {
+  min-width: 0;
+  padding: 0 clamp(1.25rem, 4vw, 3.5rem);
+}
+main {
+  max-width: 1180px;
+}
+/* as páginas internas ainda embrulham conteúdo em .wrap; aqui ele só ocupa a coluna */
+.wrap {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .casca {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .masthead:not(.capa) .nameplate {
-    justify-items: start;
+  .lateral {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding: 1rem clamp(1.25rem, 4vw, 3.5rem);
+    border-right: 0;
+    border-bottom: 1px solid var(--linha);
   }
-  .ear {
-    display: none;
-  }
-  .dateline {
-    justify-content: center;
-  }
-  .masthead:not(.capa) .dateline {
-    justify-content: flex-start;
-  }
-  .masthead nav {
-    flex-wrap: nowrap;
+  .lateral nav {
+    order: 3;
+    width: 100%;
     overflow-x: auto;
-    max-width: 100%;
   }
-  .masthead nav a,
-  .masthead nav button {
-    font-size: 0.85rem;
-    padding: 0 0.5rem;
+  .lateral ul {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .lateral nav a {
     white-space: nowrap;
+    margin: 0;
+  }
+  .lateral-pe {
+    margin: 0 0 0 auto;
+  }
+  .lateral-pe p {
+    display: none;
   }
 }
 
+/* ---------- botões ---------- */
 .btn {
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.92rem;
+  font-weight: 600;
   min-height: 44px;
-  padding: 0 0.9rem;
+  padding: 0 1.05rem;
   border: 1px solid var(--ink);
   border-radius: var(--r);
   background: transparent;
@@ -273,95 +286,41 @@ button:disabled {
 }
 .btn:hover {
   background: var(--ink);
-  color: var(--paper);
+  color: var(--fundo);
 }
 .btn:active {
   transform: translateY(1px);
 }
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
+  background: transparent;
+  color: var(--ink);
 }
 .btn-primary {
   background: var(--ink);
-  color: var(--paper);
+  color: var(--fundo);
 }
 .btn-primary:hover {
-  background: var(--stamp);
-  border-color: var(--stamp);
+  background: var(--ink-2);
+  border-color: var(--ink-2);
 }
 
-/* ---------- manchete ---------- */
-.lede {
-  padding-top: clamp(1.75rem, 5vw, 3rem);
-}
-.lede > .wrap::after {
-  content: "";
-  display: block;
-  grid-column: 1 / -1;
-  border-bottom: 1px solid var(--ink);
-  margin-top: 1.75rem;
-}
-.lede-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 2.5rem;
-  align-items: end;
-}
-@media (max-width: 900px) {
-  .lede-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.lede h1 {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(2.2rem, 5.6vw, 4rem);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  margin: 0 0 1rem;
-  max-width: 17ch;
+/* ---------- tipografia ---------- */
+h1,
+h2,
+h3 {
   text-wrap: balance;
 }
-.lede p {
-  max-width: 60ch;
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 1.08rem;
-}
-.lede p + p {
-  margin-top: 0.75rem;
-}
-.lede p strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-.lede h1.titulo-objeto {
-  font-size: clamp(1.8rem, 3.8vw, 2.9rem);
-  line-height: 1.08;
-  max-width: 30ch;
-}
-.kicker {
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  color: var(--ink-2);
-  margin-bottom: 0.9rem;
-}
-.kicker a {
-  color: var(--ink);
-}
-
 h2 {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  font-weight: 800;
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
   line-height: 1.1;
-  letter-spacing: -0.015em;
-  margin: 0 0 0.75rem;
-  text-wrap: balance;
+  letter-spacing: -0.025em;
+  margin: 0 0 0.6rem;
 }
 h3 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.02rem;
+  font-weight: 700;
   margin: 0 0 0.4rem;
 }
 .muted {
@@ -374,59 +333,114 @@ h3 {
   font-family: var(--mono);
   font-size: 0.85em;
 }
-/* rótulo de dado: [ ASSIM ], só em células de número e cabeçalhos de ficha */
-.tag {
-  font-family: var(--mono);
-  font-size: 0.72rem;
+.rotulo,
+.kicker {
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--ink-2);
+  margin: 0 0 1rem;
 }
-.tag::before {
-  content: "[ ";
+.kicker a {
+  color: var(--ink);
 }
-.tag::after {
-  content: " ]";
+/* grifo de marca-texto: o único acento do site */
+.grifo {
+  background: linear-gradient(transparent 8%, var(--grifo) 8%, var(--grifo) 92%, transparent 92%);
+  color: var(--grifo-texto);
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-/* ---------- régua de números (como a faixa sob o nome do jornal) ---------- */
-.ledger {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  border-bottom: 1px solid var(--ink);
-  margin-top: -1px;
+/* ---------- topo das páginas: manchete gigante em duas tonalidades ---------- */
+.topo {
+  padding: clamp(2.5rem, 7vw, 5.5rem) 0 2.5rem;
 }
-.ledger > div {
-  padding: 0.85rem 1rem 0.95rem;
-  border-left: 1px solid var(--line);
+.topo.compacto {
+  padding-bottom: 1.5rem;
 }
-.ledger > div:first-child {
-  border-left: 0;
-  padding-left: 0;
+.gigante {
+  font-weight: 900;
+  font-size: clamp(2.5rem, 6.2vw, 5.4rem);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  margin: 0 0 1.5rem;
+  max-width: 17ch;
 }
-.ledger .n {
-  font-family: var(--serif);
-  font-size: clamp(1.7rem, 3vw, 2.3rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+.topo.compacto .gigante {
+  font-size: clamp(2.2rem, 5vw, 4.2rem);
+  max-width: 20ch;
 }
-.ledger .n.ink {
-  color: var(--stamp);
+.apagado {
+  color: var(--ink-3);
 }
-.ledger .l {
-  font-family: var(--mono);
-  font-size: 0.72rem;
+.intro {
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+  max-width: 58ch;
   color: var(--ink-2);
-  margin-bottom: 0.3rem;
+  margin: 0 0 1.75rem;
 }
-@media (max-width: 640px) {
-  .ledger {
-    grid-template-columns: 1fr 1fr;
-  }
-  .ledger > div,
-  .ledger > div:first-child {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-  }
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* ---------- cartões de número ---------- */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 3.5rem;
+}
+.cartao {
+  background: var(--cartao);
+  border-radius: var(--r);
+  padding: 1.25rem 1.25rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 150px;
+}
+/* o primeiro cartão é o que importa: invertido */
+.numeros .cartao:first-child {
+  background: var(--ink);
+  color: var(--fundo);
+}
+.numeros .cartao:first-child .l {
+  color: var(--fundo);
+  opacity: 0.8;
+}
+.cartao .n {
+  font-weight: 800;
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.cartao .l {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  margin-top: 1rem;
+}
+
+/* ---------- blocos de seção ---------- */
+.bloco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--ink);
+}
+.bloco-cab {
+  max-width: 62ch;
+}
+.bloco-cab p {
+  margin: 0;
+}
+.diagrama {
+  background: var(--papel);
+  border-radius: var(--r);
+  padding: clamp(1rem, 3vw, 2rem);
 }
 
 /* ---------- retícula: uma bolinha por licitação ---------- */
@@ -439,20 +453,20 @@ h3 {
   display: block;
 }
 .reticula .on {
-  fill: var(--stamp);
+  fill: var(--ink);
 }
 .reticula .off {
   fill: none;
-  stroke: var(--line-strong);
+  stroke: var(--linha-forte);
   stroke-width: 0.9;
 }
 .reticula figcaption {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.1rem;
-  font-size: 0.8rem;
+  gap: 0.35rem 1.25rem;
+  font-size: 0.82rem;
   color: var(--ink-2);
-  margin-top: 0.6rem;
+  margin-top: 1rem;
 }
 .reticula .leg {
   display: inline-flex;
@@ -464,20 +478,110 @@ h3 {
   height: 12px;
 }
 
+/* ---------- destaques ---------- */
+.destaques {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border-top: 1px solid var(--linha);
+}
+.destaques a {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--linha);
+  text-decoration: none;
+}
+.destaques a:hover .titulo {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.destaques .pos {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  padding-top: 0.2rem;
+}
+.destaques .corpo {
+  display: grid;
+  gap: 0.3rem;
+}
+.destaques .titulo {
+  font-weight: 800;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.destaques .motivo {
+  color: var(--ink-2);
+  font-size: 0.92rem;
+  max-width: 70ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.destaques .pts {
+  text-align: right;
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 0.2rem;
+}
+.meta {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+@media (max-width: 600px) {
+  .destaques a {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .destaques .pts {
+    grid-column: 2;
+    justify-items: start;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+/* pontuação: é um código, então mono, em caixa fina */
+.stamp {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 0.95rem;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  padding: 0.05rem 0.4rem;
+  display: inline-block;
+  min-width: 3.2rem;
+  text-align: center;
+}
+.stamp.zero {
+  color: var(--ink-2);
+  border-color: var(--linha-forte);
+}
+
 /* ---------- filtros ---------- */
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: flex-end;
-  padding: 1.25rem 0;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  background: var(--papel);
+  border-radius: var(--r);
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-family: var(--mono);
-  font-size: 0.72rem;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 500;
   color: var(--ink-2);
   min-width: 0;
   max-width: 100%;
@@ -485,14 +589,15 @@ h3 {
 .field input,
 .field select {
   width: 100%;
-  font-family: var(--sans);
+  font: inherit;
   font-size: 0.95rem;
+  font-weight: 400;
   color: var(--ink);
   min-height: 44px;
-  padding: 0 0.7rem;
-  border: 1px solid var(--line-strong);
+  padding: 0 0.75rem;
+  border: 1px solid var(--linha-forte);
   border-radius: var(--r);
-  background: var(--panel);
+  background: var(--fundo);
   min-width: 0;
 }
 .field input:focus,
@@ -515,70 +620,63 @@ h3 {
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 .check input {
   width: 18px;
   height: 18px;
-  accent-color: var(--stamp);
+  accent-color: var(--ink);
 }
 .count {
-  font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: var(--ink-2);
   margin-left: auto;
   align-self: center;
 }
 
-/* ---------- lista: índice de jornal ---------- */
+/* ---------- lista completa ---------- */
 .rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--ink);
 }
 .row-head,
 .row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) 140px 96px;
+  grid-template-columns: 72px minmax(0, 1fr) 140px 110px;
   gap: 1.25rem;
   align-items: start;
 }
 .row-head {
-  font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
+  font-weight: 500;
   color: var(--ink-2);
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--ink);
 }
 .row-head > :nth-child(3),
 .row-head > :nth-child(4) {
   text-align: right;
 }
 .row {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--linha);
   padding: 1.1rem 0;
   text-decoration: none;
   color: inherit;
 }
 .row:hover .obj {
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
 .row .obj {
-  font-family: var(--serif);
-  font-size: 1.1rem;
+  font-weight: 700;
+  font-size: 1.02rem;
   line-height: 1.3;
-  margin: 0.1rem 0 0.4rem;
+  margin: 0.15rem 0 0.35rem;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.row .meta {
-  font-size: 0.8rem;
-  color: var(--ink-2);
 }
 .row .val,
 .row .part {
@@ -586,28 +684,28 @@ h3 {
 }
 .row .val strong {
   display: block;
-  font-weight: 600;
+  font-weight: 800;
+  font-size: 1.05rem;
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin-top: 0.45rem;
+  margin-top: 0.5rem;
 }
 .chip {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
+  font-weight: 500;
   line-height: 1.3;
-  padding: 0.1rem 0.4rem;
-  border: 1px solid var(--line-strong);
+  padding: 0.15rem 0.45rem;
   border-radius: var(--r);
+  background: var(--cartao);
   color: var(--ink-2);
 }
 .chip.hot {
-  border-color: var(--stamp);
-  background: var(--stamp);
-  color: var(--paper);
+  background: var(--grifo);
+  color: var(--grifo-texto);
 }
-
 @media (max-width: 760px) {
   .row-head {
     display: none;
@@ -626,47 +724,31 @@ h3 {
   }
 }
 
-/* pontuação: número impresso na tinta azul, em caixa de ficha */
-.stamp {
-  font-family: var(--mono);
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--stamp);
-  border: 1.5px solid var(--stamp);
-  border-radius: var(--r);
-  padding: 0.05rem 0.4rem;
-  display: inline-block;
-  min-width: 3.2rem;
-  text-align: center;
-}
-.stamp.zero {
-  color: var(--ink-2);
-  border-color: var(--line-strong);
-}
-
 .pager {
   display: flex;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 1.5rem 0 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.75rem 0 3rem;
 }
 
 /* ---------- estados ---------- */
 .state {
-  border: 1px solid var(--line-strong);
-  border-left: 3px solid var(--ink);
+  border-radius: var(--r);
   padding: 1.25rem 1.5rem;
   margin: 1.5rem 0;
-  background: var(--panel);
+  background: var(--papel);
+  border-left: 3px solid var(--linha-forte);
 }
 .state.err {
-  border-left-color: var(--stamp);
+  border-left-color: var(--ink);
 }
 .skel {
   display: block;
   height: 0.9rem;
   margin: 0.55rem 0;
-  background: var(--line);
+  border-radius: 2px;
+  background: var(--linha);
 }
 @media (prefers-reduced-motion: no-preference) {
   .skel {
@@ -679,7 +761,107 @@ h3 {
   }
 }
 
-/* ---------- página da licitação ---------- */
+/* ---------- páginas de detalhe (licitação, fornecedor, painel, sobre) ---------- */
+.lede {
+  padding: clamp(2rem, 6vw, 4.5rem) 0 2rem;
+  border-bottom: 1px solid var(--ink);
+}
+.lede h1 {
+  font-weight: 900;
+  font-size: clamp(2rem, 5vw, 3.8rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 0 0 1rem;
+  max-width: 22ch;
+}
+.lede p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 1.05rem;
+}
+.lede p + p {
+  margin-top: 0.75rem;
+}
+.lede p strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+.materia-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 2.5rem;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .materia-topo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+.dek {
+  font-size: clamp(1.02rem, 1.5vw, 1.15rem);
+  line-height: 1.45;
+  color: var(--ink-2);
+  margin: 0 0 1rem !important;
+}
+.abertura {
+  color: var(--ink) !important;
+}
+.resumo {
+  margin-top: 1rem !important;
+  color: var(--ink) !important;
+  font-weight: 600;
+}
+/* ficha rápida: cartões de número ao lado da manchete */
+.ficha-rapida {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.ficha-rapida > div {
+  background: var(--cartao);
+  border-radius: var(--r);
+  padding: 0.85rem 1rem;
+}
+.ficha-rapida > div:first-child {
+  background: var(--ink);
+  color: var(--fundo);
+}
+.ficha-rapida > div:first-child dt,
+.ficha-rapida > div:first-child dd.small {
+  color: var(--fundo);
+  opacity: 0.8;
+}
+.ficha-rapida dt {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.ficha-rapida dd {
+  margin: 0.15rem 0 0;
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+.ficha-rapida dd.grande {
+  font-size: clamp(1.8rem, 3vw, 2.3rem);
+  line-height: 1.05;
+}
+.ficha-rapida dd.small {
+  font-weight: 400;
+  font-size: 0.85rem;
+  letter-spacing: 0;
+}
+@media (max-width: 1000px) {
+  .ficha-rapida {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ficha-rapida > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .dossie {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -687,14 +869,14 @@ h3 {
   padding-top: 2rem;
   padding-bottom: 4rem;
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .dossie {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 }
 .section {
-  padding: 1.75rem 0;
+  padding: 2rem 0;
   border-top: 1px solid var(--ink);
 }
 .section:first-child {
@@ -704,41 +886,45 @@ h3 {
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0;
   margin: 0;
 }
 .facts dt,
 .facts dd {
-  padding: 0.45rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--linha);
 }
 .facts dt {
-  font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   color: var(--ink-2);
   padding-right: 1.5rem;
-  padding-top: 0.55rem;
 }
 .facts dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
-/* quadro lateral: o "box" da reportagem */
+@media (max-width: 560px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts dt {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+}
+/* quadro lateral dos sinais */
 .aside {
   position: sticky;
-  top: 1rem;
+  top: 1.25rem;
   align-self: start;
-  border-top: 3px solid var(--stamp);
-  border-bottom: 1px solid var(--ink);
-  background: var(--panel);
-  padding: 1.25rem 1.25rem 1.5rem;
+  background: var(--papel);
+  border-radius: var(--r);
+  padding: 1.35rem 1.25rem 1.5rem;
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .aside {
     position: static;
   }
 }
-
 .signals {
   list-style: none;
   padding: 0;
@@ -747,37 +933,64 @@ h3 {
   gap: 1rem;
 }
 .signals li {
-  padding-left: 0.9rem;
-  border-left: 3px solid var(--stamp);
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--linha);
 }
-.signals li.low {
-  border-left: 1px solid var(--line-strong);
-  padding-left: calc(0.9rem + 2px);
+.signals li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 .signals strong {
+  display: inline;
+  font-weight: 800;
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+/* sinal forte leva o grifo; sinal fraco fica sem */
+.signals li:not(.low) strong {
+  background: linear-gradient(transparent 12%, var(--grifo) 12%, var(--grifo) 90%, transparent 90%);
+  color: var(--grifo-texto);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 0.1em;
+}
+.signals li > span:first-of-type {
   display: block;
-  font-family: var(--serif);
-  font-size: 1.1rem;
+  margin-top: 0.35rem;
+}
+.signals .pergunta {
+  display: block;
+  margin-top: 0.45rem;
+}
+.signals .pergunta em {
+  font-style: normal;
   font-weight: 700;
-  line-height: 1.25;
-  margin-bottom: 0.2rem;
+  color: var(--ink);
+}
+.conta {
+  margin: 0 0 1rem;
+}
+.conta ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
 }
 
 .tablewrap {
   overflow-x: auto;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-top: 1px solid var(--ink);
 }
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 th,
 td {
   text-align: left;
-  padding: 0.6rem 0.75rem;
-  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--linha);
   vertical-align: top;
 }
 th:first-child,
@@ -785,12 +998,10 @@ td:first-child {
   padding-left: 0;
 }
 th {
-  font-family: var(--mono);
-  font-weight: 400;
-  font-size: 0.72rem;
+  font-weight: 500;
+  font-size: 0.8rem;
   color: var(--ink-2);
-  background: var(--paper);
-  border-bottom-color: var(--ink);
+  background: var(--fundo);
   position: sticky;
   top: 0;
 }
@@ -802,15 +1013,13 @@ th.num {
 tr:last-child td {
   border-bottom: 0;
 }
-
-/* no celular, a tabela de itens vira uma ficha por item */
 @media (max-width: 640px) {
   .stack thead {
     display: none;
   }
   .stack tr {
     display: block;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--linha);
     padding: 0.5rem 0;
   }
   .stack td {
@@ -823,9 +1032,8 @@ tr:last-child td {
   }
   .stack td::before {
     content: attr(data-label);
-    font-family: var(--mono);
     color: var(--ink-2);
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     text-align: left;
   }
   .stack td.desc {
@@ -841,20 +1049,20 @@ tr:last-child td {
 }
 .desc details summary {
   color: var(--ink-2);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   margin-top: 0.25rem;
 }
 
 .cmp {
   margin-top: 1rem;
-  border-top: 2px solid var(--stamp);
-  padding: 1rem 0 0.5rem;
+  background: var(--papel);
+  border-radius: var(--r);
+  padding: 1rem;
 }
 .cmp-grid {
   display: grid;
-  gap: 0;
   margin-top: 0.75rem;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--linha);
 }
 .cand {
   display: grid;
@@ -862,7 +1070,7 @@ tr:last-child td {
   gap: 0.75rem;
   align-items: start;
   padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--linha);
 }
 .cand.off {
   opacity: 0.5;
@@ -871,7 +1079,7 @@ tr:last-child td {
   width: 20px;
   height: 20px;
   margin-top: 0.2rem;
-  accent-color: var(--stamp);
+  accent-color: var(--ink);
 }
 .nums {
   display: flex;
@@ -883,29 +1091,29 @@ tr:last-child td {
   font-family: var(--mono);
   font-size: 0.75rem;
   padding: 0 0.3rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--cartao);
 }
 .nums span.diff {
-  border-color: var(--stamp);
-  color: var(--stamp);
+  background: var(--grifo);
+  color: var(--grifo-texto);
 }
 .verdict {
-  font-family: var(--serif);
-  font-size: 1.45rem;
-  line-height: 1.2;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
   margin: 0.5rem 0;
 }
 
 textarea.lai {
   width: 100%;
   min-height: 260px;
-  font-family: var(--mono);
-  font-size: 0.82rem;
+  font: inherit;
+  font-size: 0.88rem;
   line-height: 1.55;
   color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
+  background: var(--papel);
+  border: 1px solid var(--linha-forte);
   border-radius: var(--r);
   padding: 0.9rem;
 }
@@ -915,74 +1123,11 @@ textarea.lai {
   padding: 0;
   margin: 0;
   display: grid;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 .files li {
-  padding: 0.45rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-footer.colophon {
-  border-top: 3px double var(--ink);
-  padding: 1.5rem 0 3rem;
-  font-size: 0.85rem;
-  color: var(--ink-2);
-}
-footer.colophon .wrap {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 0.5rem 2.5rem;
-}
-footer.colophon p {
-  max-width: 62ch;
-  margin: 0;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-/* linha fina da manchete: o resumo em uma frase */
-.resumo {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.25rem;
-  line-height: 1.35;
-  max-width: 58ch;
-  color: var(--ink) !important;
-  border-top: 1px solid var(--line);
-  padding-top: 0.9rem;
-  margin-top: 1rem !important;
-}
-.signals .pergunta {
-  display: block;
-  margin-top: 0.4rem;
-}
-.signals .pergunta em {
-  font-style: normal;
-  font-weight: 600;
-  color: var(--ink);
-}
-.perfil {
-  margin-top: 1.25rem;
-}
-.perfil h4 {
-  font-family: var(--mono);
-  font-weight: 400;
-  font-size: 0.75rem;
-  color: var(--ink-2);
-  margin: 0 0 0.4rem;
-}
-.linha {
-  margin: 0;
-  padding-left: 1.2rem;
-  display: grid;
-  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--linha);
 }
 .disputa {
   list-style: none;
@@ -991,22 +1136,37 @@ footer.colophon p {
   display: grid;
 }
 .disputa li {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--linha);
+}
+.perfil {
+  margin-top: 1.4rem;
+}
+.perfil h4 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 0 0 0.45rem;
 }
 .perfil .chips {
   list-style: none;
   padding: 0;
   margin: 0.4rem 0 0;
 }
+.linha {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.25rem;
+}
 .mapa {
-  border: 1px solid var(--ink);
+  border-radius: var(--r);
   overflow: hidden;
   aspect-ratio: 16 / 9;
   max-height: 340px;
   width: 100%;
-  /* mapa em escala de cinza, para não competir com a tinta azul */
-  filter: grayscale(1) contrast(1.05);
+  /* mapa em cinza para não competir com o grifo */
+  filter: grayscale(1);
 }
 :root[data-theme="dark"] .mapa {
   filter: grayscale(1) invert(0.9) contrast(0.9);
@@ -1029,336 +1189,73 @@ footer.colophon p {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  border-radius: var(--r);
   display: block;
   margin-bottom: 0.35rem;
-  filter: grayscale(0.2);
-}
-.conta {
-  margin: 0 0 1rem;
-}
-.conta ol {
-  margin: 0.5rem 0 0;
-  padding-left: 1.2rem;
-  display: grid;
-  gap: 0.35rem;
-}
-
-/* páginas de texto: alinhadas à esquerda com o jornal, coluna de leitura estreita */
-.leitura {
-  padding-bottom: 4rem;
-}
-.leitura > * {
-  max-width: 800px;
 }
 
 /* painel: um quadro por órgão */
 .multiplos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 2rem 2.5rem;
+  gap: 0.75rem;
   margin-top: 1rem;
 }
+.multiplos > div {
+  background: var(--papel);
+  border-radius: var(--r);
+  padding: 1rem;
+}
 .multiplos h3 {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: 1.15rem;
+  font-weight: 800;
+  font-size: 1.05rem;
   margin: 0;
-  border-top: 2px solid var(--ink);
-  padding-top: 0.5rem;
 }
 .multiplos .n {
-  font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   color: var(--ink-2);
-  margin: 0.2rem 0 0.6rem;
+  margin: 0.2rem 0 0.75rem;
 }
 .multiplos .n strong {
-  color: var(--stamp);
-  font-weight: 600;
+  color: var(--ink);
 }
 .multiplos .reticula figcaption {
   display: none;
 }
-@media (max-width: 560px) {
-  .facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .facts dt {
-    border-bottom: 0;
-    padding-bottom: 0;
-  }
-}
 
-/* ======================================================================
-   Primeira página
-   ====================================================================== */
-.capa-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 0;
-  padding-top: 1.75rem;
-  border-bottom: 3px double var(--ink);
-  padding-bottom: 1.75rem;
+.leitura {
+  padding-bottom: 4rem;
 }
-.capa-grid > * + * {
-  border-left: 1px solid var(--ink);
-  padding-left: 1.75rem;
-  margin-left: 1.75rem;
-}
-@media (max-width: 900px) {
-  .capa-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .capa-grid > * + * {
-    border-left: 0;
-    padding-left: 0;
-    margin-left: 0;
-    border-top: 1px solid var(--ink);
-    padding-top: 1.5rem;
-    margin-top: 1.5rem;
-  }
-}
-.lead h1 {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(2.1rem, 4.4vw, 3.7rem);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
-  margin: 0 0 0.75rem;
-  text-wrap: balance;
-}
-.lead h1 a,
-.chamadas h2 a {
-  text-decoration: none;
-}
-.lead h1 a:hover,
-.chamadas h2 a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--stamp);
-}
-/* linha fina: o que foi comprado */
-.dek {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
-  line-height: 1.35;
-  margin: 0 0 0.75rem;
-  max-width: 62ch;
-}
-.byline {
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  color: var(--ink-2);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 0.35rem 0;
-  margin: 0 0 1.1rem;
-}
-/* texto em colunas com fio entre elas, justificado como em jornal */
-.cols {
-  columns: 2 16rem;
-  column-gap: 2rem;
-  column-rule: 1px solid var(--line);
-  /* alinhado à esquerda: justificado em coluna estreita abre buracos sem hifenização boa em pt-BR */
-  text-align: left;
-}
-.cols p {
-  margin: 0 0 0.8rem;
-}
-.capitular::first-letter {
-  float: left;
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: 4.1em;
-  line-height: 0.82;
-  padding: 0.06em 0.08em 0 0;
-  color: var(--stamp);
-}
-/* olho: a pergunta destacada no meio do texto */
-.olho {
-  break-inside: avoid;
-  margin: 0.4rem 0 1rem;
-  padding: 0.7rem 0;
-  border-top: 3px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.3rem;
-  line-height: 1.25;
-  text-align: left;
-  hyphens: manual;
-}
-.continua {
-  font-weight: 600;
-  text-decoration-color: var(--stamp);
-  text-decoration-thickness: 2px;
-}
-
-/* figura da capa */
-.figura .fig-num {
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  color: var(--ink-2);
-  margin: 0 0 0.35rem;
-}
-.figura .fig-titulo {
-  font-family: var(--serif);
-  font-size: 1.35rem;
-  line-height: 1.2;
-  margin: 0 0 1rem;
-}
-.figura .fig-titulo strong {
-  display: block;
-  font-size: clamp(2.6rem, 5vw, 3.6rem);
-  line-height: 1;
-  color: var(--stamp);
-  letter-spacing: -0.02em;
-}
-
-/* chamadas: três matérias menores, separadas por fio */
-.chamadas {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-bottom: 1px solid var(--ink);
-}
-.chamadas article {
-  padding: 1.25rem 1.5rem 1.4rem;
-}
-.chamadas article:first-child {
-  padding-left: 0;
-}
-.chamadas article + article {
-  border-left: 1px solid var(--line);
-}
-.chamadas h2 {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: 1.35rem;
-  line-height: 1.15;
-  margin: 0 0 0.5rem;
-}
-.chamadas .kicker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-@media (max-width: 760px) {
-  .chamadas {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .chamadas article,
-  .chamadas article:first-child {
-    padding: 1.1rem 0;
-  }
-  .chamadas article + article {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-}
-.nota-base {
-  margin: 0.5rem 0 0;
-}
-/* cabeçalho de seção entre fios, como no caderno de jornal */
-.secao-indice {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  font-size: 1.6rem;
-  margin: 2.25rem 0 0;
-}
-.secao-indice::after {
-  content: "";
-  flex: 1;
-  border-top: 1px solid var(--ink);
-}
-
-/* ======================================================================
-   Matéria (página da licitação)
-   ====================================================================== */
-.lede h1.titulo-materia {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(2rem, 4.6vw, 3.6rem);
-  line-height: 1.03;
-  max-width: 24ch;
-}
-.lede .dek {
-  color: var(--ink);
-}
-.lede .abertura {
-  max-width: 62ch;
-}
-.materia-topo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 2.5rem;
-  align-items: start;
-}
-.materia-topo::after {
-  grid-column: 1 / -1;
-}
-@media (max-width: 900px) {
-  .materia-topo {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
-  }
-}
-.lede .byline {
-  font-size: 0.8rem;
-  color: var(--ink-2);
-}
-.lede .resumo {
-  border-top: 0;
-  border-left: 3px solid var(--stamp);
-  padding: 0 0 0 0.9rem;
-}
-/* ficha rápida: os números da licitação ao lado da manchete */
-.ficha-rapida {
-  margin: 0;
-  border-top: 3px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-}
-.ficha-rapida > div {
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--line);
-}
-.ficha-rapida > div:last-child {
-  border-bottom: 0;
-}
-.ficha-rapida dt {
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  color: var(--ink-2);
-}
-.ficha-rapida dd {
-  margin: 0.1rem 0 0;
-  font-family: var(--serif);
-  font-size: 1.35rem;
-  line-height: 1.15;
-}
-.ficha-rapida dd.grande {
-  font-size: clamp(1.9rem, 3vw, 2.4rem);
-  font-weight: 700;
-  color: var(--stamp);
-}
-.ficha-rapida dd.small {
-  font-family: var(--sans);
-  font-size: 0.85rem;
-}
-@media (max-width: 900px) {
-  .ficha-rapida {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .ficha-rapida > div {
-    border-bottom: 1px solid var(--line);
-  }
-  .ficha-rapida > div:first-child {
-    grid-column: 1 / -1;
-  }
+.leitura > * {
+  max-width: 800px;
 }
 .leitura > .section:first-child {
-  padding-top: 1.75rem;
+  padding-top: 2rem;
+}
+
+footer.colophon {
+  border-top: 1px solid var(--linha);
+  padding: 1.5rem 0 3rem;
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  max-width: 1180px;
+}
+footer.colophon .wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.5rem 2.5rem;
+}
+footer.colophon p {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
