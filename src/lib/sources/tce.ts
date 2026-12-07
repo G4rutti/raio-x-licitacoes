@@ -68,6 +68,7 @@ export const tce = {
   vencedores: (m: string, ano: number) => list<TceParticipante>("licitante_vencedor_municipio", m, ano),
   perdedores: (m: string, ano: number) => list<TceParticipante>("licitante_perdedor_municipio", m, ano),
   contratos: (m: string, ano: number) => list<TceContrato>("contratos_municipio", m, ano),
+  comprasDiretas: (m: string, ano: number) => list<{ Fornecedor: string | null; CPFCNPJFornecedor: string | null }>("compras_diretas_municipio", m, ano),
 };
 
 export function tceLink() {

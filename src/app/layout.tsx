@@ -39,6 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Raio-X <span>·</span> Resende
             </Link>
             <nav aria-label="Principal">
+              <Link href="/painel" className="btn">
+                Painel
+              </Link>
               <Link href="/sobre" className="btn">
                 Como funciona
               </Link>

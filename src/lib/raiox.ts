@@ -6,6 +6,12 @@ import { pncp, parseControle, pncpCompraUrl, type CompraRef, type PncpArquivo, t
 import { empresa, type Empresa } from "./sources/receita";
 import { dedupeDescricao, jaccard, keywords, normalize } from "./text";
 import { analisarRamos, type Ramos } from "./ramos";
+import { acharLigacoes, type Ligacao, type Participante } from "./ligacoes";
+import { obrasParadas, type ObraParada } from "./sources/obras";
+import { sancoes, sancoesConfiguradas, type Sancao } from "./sources/sancoes";
+import { consultasDoEndereco, consultasDoLugar, fotosPerto, geocodificarEmCascata, linksDoPonto, lugarNoObjeto, type Foto, type Ponto } from "./sources/lugar";
+import { tce } from "./sources/tce";
+import { nomeKey } from "./licitacoes";
 import type { Licitacao } from "./licitacoes";
 import type { Municipio } from "./municipios";
 import type { Sinal } from "./risk";
@@ -48,8 +54,17 @@ export type Raiox = {
     cnpj: string;
     historico: HistoricoFornecedor | null;
     ramos: Ramos | null;
+    sede: { ponto: Ponto; links: ReturnType<typeof linksDoPonto> } | null;
+    obrasParadas: ObraParada[];
+    sancoes: Sancao[] | null;
     erro?: string;
   }[];
+  /** todas as empresas da disputa, com CNPJ quando deu para achar */
+  participantes: (Participante & { nomeReceita: string | null })[];
+  ligacoes: Ligacao[];
+  sancoesConfiguradas: boolean;
+  /** onde a obra ou o serviço acontece, quando o objeto diz */
+  local: { texto: string; ponto: Ponto; links: ReturnType<typeof linksDoPonto>; fotos: Foto[] } | null;
   sinaisExtras: Sinal[];
   /** alguma fonte falhou no caminho: vale tentar de novo, e o resultado não vai para o cache */
   falhaTemporaria: boolean;
@@ -136,7 +151,19 @@ function anosDesde(iso: string | null) {
 }
 
 export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
-  const out: Raiox = { pncp: null, pncpErro: null, itens: [], arquivos: [], empresas: [], sinaisExtras: [], falhaTemporaria: false };
+  const out: Raiox = {
+    pncp: null,
+    pncpErro: null,
+    itens: [],
+    arquivos: [],
+    empresas: [],
+    sinaisExtras: [],
+    falhaTemporaria: false,
+    participantes: [],
+    ligacoes: [],
+    sancoesConfiguradas: sancoesConfiguradas(),
+    local: null,
+  };
 
   try {
     const ref = await resolverPncp(l, m);
@@ -174,13 +201,22 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
     out.falhaTemporaria = true;
   }
 
-  // CNPJs: os do PNCP (por item) têm prioridade; senão os do TCE-RJ (contratos)
+  // CNPJs dos vencedores: os do PNCP (por item) têm prioridade; senão os do TCE-RJ (contratos)
   const cnpjs = [
     ...new Set([...out.itens.map((i) => i.fornecedorCnpj), ...l.vencedores.map((v) => v.cnpj)].filter((c): c is string => !!c && c.length === 14)),
   ].slice(0, 3);
 
+  const [paradas, mapaCnpj] = await Promise.all([
+    obrasParadas().catch(() => {
+      out.falhaTemporaria = true;
+      return [] as ObraParada[];
+    }),
+    cnpjsConhecidos(m.tce, l.ano).catch(() => new Map<string, string>()),
+  ]);
+
+  const valor = l.valorHomologado ?? l.valorEstimado ?? 0;
   for (const cnpj of cnpjs) {
-    const item: Raiox["empresas"][number] = { cnpj, empresa: null, historico: null, ramos: null };
+    const item: Raiox["empresas"][number] = { cnpj, empresa: null, historico: null, ramos: null, sede: null, obrasParadas: [], sancoes: null };
     try {
       item.empresa = await empresa(cnpj);
     } catch (e) {
@@ -194,16 +230,123 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
       out.falhaTemporaria = true;
     }
     if (item.empresa) item.ramos = analisarRamos(item.empresa, l.objeto, item.historico);
+    item.obrasParadas = paradas.filter((o) => o.cnpj === cnpj);
+    try {
+      item.sancoes = await sancoes(cnpj);
+    } catch {
+      item.sancoes = null;
+    }
+    if (item.empresa?.endereco) {
+      const ponto = await geocodificarEmCascata(consultasDoEndereco(item.empresa.endereco));
+      // o OpenStreetMap devolve a rua quando não conhece o número
+      const num = item.empresa.endereco.split(" · ")[0].split(", ")[1];
+      if (ponto && ponto.precisao === "endereco" && num && !ponto.nome.startsWith(num)) ponto.precisao = "rua";
+      if (ponto) item.sede = { ponto, links: linksDoPonto(ponto) };
+    }
     out.empresas.push(item);
   }
 
+  // todas as empresas da disputa, e as ligações entre elas
+  const doPncp = new Map(out.empresas.filter((e) => e.empresa).map((e) => [nomeKey(e.empresa!.razaoSocial), e.cnpj]));
+  const acha = (nome: string, cnpj: string | null) => cnpj ?? doPncp.get(nomeKey(nome)) ?? mapaCnpj.get(nomeKey(nome)) ?? null;
+  out.participantes = [
+    ...l.vencedores.map((v) => ({ nome: v.nome, cnpj: acha(v.nome, v.cnpj ?? cnpjs[0] ?? null), venceu: true, nomeReceita: null })),
+    ...l.perdedores.map((n) => ({ nome: n, cnpj: acha(n, null), venceu: false, nomeReceita: null })),
+  ];
+  const cadastros = new Map<string, Empresa>(out.empresas.filter((e) => e.empresa).map((e) => [e.cnpj, e.empresa!]));
+  for (const p of out.participantes.slice(0, 10)) {
+    if (!p.cnpj || cadastros.has(p.cnpj)) continue;
+    try {
+      const e = await empresa(p.cnpj);
+      if (e) cadastros.set(p.cnpj, e);
+    } catch {
+      out.falhaTemporaria = true;
+    }
+  }
+  for (const p of out.participantes) p.nomeReceita = p.cnpj ? (cadastros.get(p.cnpj)?.razaoSocial ?? null) : null;
+  out.ligacoes = acharLigacoes([...cadastros.values()]);
+  // perdedor com obra parada também conta
+  const paradasDosOutros = out.participantes.filter((p) => !p.venceu && p.cnpj && paradas.some((o) => o.cnpj === p.cnpj));
+
+  // onde a obra ou o serviço acontece
+  const lugar = lugarNoObjeto(l.objeto);
+  if (lugar) {
+    const ponto = await geocodificarEmCascata(consultasDoLugar(lugar, m.nome));
+    if (ponto) {
+      const fotos = await fotosPerto(ponto, 300).catch(() => [] as Foto[]);
+      out.local = { texto: lugar, ponto, links: linksDoPonto(ponto), fotos };
+    }
+  }
+
   // sinais que só aparecem com a empresa e o histórico em mãos
-  const valor = l.valorHomologado ?? l.valorEstimado ?? 0;
+  const dataRef = l.dataEdital ?? l.dataHomologacao;
   for (const e of out.empresas) {
     const emp = e.empresa;
     if (!emp) continue;
-    out.sinaisExtras.push(...sinaisDaEmpresa(emp, e.historico, e.ramos, valor));
+    out.sinaisExtras.push(...sinaisDaEmpresa(emp, e.historico, e.ramos, valor, dataRef));
+    out.sinaisExtras.push(...sinaisDeFora(emp, e.obrasParadas, e.sancoes));
   }
+  if (out.ligacoes.length) {
+    const fortes = out.ligacoes.filter((x) => x.tipo !== "dominio");
+    out.sinaisExtras.unshift({
+      id: "concorrentes_ligados",
+      titulo: fortes.length ? "Concorrentes ligados entre si" : "Concorrentes com o mesmo contador, talvez",
+      detalhe: out.ligacoes.map((x) => `${x.a} e ${x.b}: ${x.detalhe}`).join(" "),
+      pergunta: "Se as empresas têm dono, endereço ou contato em comum, a disputa foi de verdade? A comissão verificou isso?",
+      peso: fortes.some((x) => x.tipo === "socio" || x.tipo === "endereco") ? 3 : fortes.length ? 2 : 0.5,
+    });
+  }
+  for (const p of paradasDosOutros)
+    out.sinaisExtras.push({
+      id: "perdedor_obra_parada",
+      titulo: "Uma das concorrentes tem obra parada",
+      detalhe: `${p.nome} também disputou e tem obra paralisada declarada ao TCE-RJ.`,
+      peso: 0.5,
+    });
+  return out;
+}
+
+export function sinaisDeFora(emp: Empresa, paradas: ObraParada[], sanc: Sancao[] | null): Sinal[] {
+  const out: Sinal[] = [];
+  const nome = emp.nomeFantasia || emp.razaoSocial;
+  if (paradas.length) {
+    const o = paradas[0];
+    out.push({
+      id: "obra_parada",
+      titulo: paradas.length === 1 ? "Tem obra parada em outro lugar" : `Tem ${paradas.length} obras paradas`,
+      detalhe: `${nome} aparece no cadastro de obras paralisadas do TCE-RJ: ${o.nome.toLowerCase()} (${o.ente}), parada desde ${o.desde?.split("-").reverse().join("/") ?? "data não informada"}${o.valorPago ? `, com ${brl(o.valorPago)} já pagos de ${brl(o.valorContrato ?? 0)}` : ""}${o.motivo ? `. Motivo informado: ${o.motivo.toLowerCase()}` : ""}.`,
+      pergunta: "A prefeitura checou o histórico de execução da empresa antes de contratar?",
+      peso: 2,
+    });
+  }
+  const vigentes = (sanc ?? []).filter((x) => !x.fim || Date.parse(x.fim.split("/").reverse().join("-")) > Date.now());
+  if (vigentes.length)
+    out.push({
+      id: "sancionada",
+      titulo: "Empresa punida no cadastro federal",
+      detalhe: `${nome} está no ${vigentes[0].cadastro} com “${vigentes[0].tipo.toLowerCase()}” aplicada por ${vigentes[0].orgao}${vigentes[0].fim ? `, até ${vigentes[0].fim}` : ""}. Dependendo do tipo, ela nem poderia contratar com a prefeitura.`,
+      pergunta: "A comissão consultou o CEIS e o CNEP antes de habilitar a empresa?",
+      peso: 3,
+    });
+  return out;
+}
+
+/** CNPJ por nome a partir do que o município já contratou (TCE-RJ: contratos e compras diretas, 4 anos). */
+async function cnpjsConhecidos(municipio: string, ano: number): Promise<Map<string, string>> {
+  const anos = [ano, ano - 1, ano - 2, ano - 3];
+  const tabelas = await Promise.allSettled(
+    anos.flatMap((a) => [
+      tce.contratos(municipio, a).then((r) => r.map((c) => [c.Contratado, c.CNPJCPFContratado] as const)),
+      tce.comprasDiretas(municipio, a).then((r) => r.map((c) => [c.Fornecedor, c.CPFCNPJFornecedor] as const)),
+    ]),
+  );
+  const out = new Map<string, string>();
+  for (const t of tabelas)
+    if (t.status === "fulfilled")
+      for (const [nome, doc] of t.value) {
+        const d = (doc ?? "").replace(/\D/g, "");
+        if (nome && d.length === 14) out.set(nomeKey(nome), d);
+      }
   return out;
 }
 
@@ -211,8 +354,65 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 const ano = (iso: string | null | undefined) => iso?.slice(0, 4) ?? "?";
 const anos = (x: number) => x.toFixed(1).replace(".", ",").replace(",0", "");
 
-export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, ramos: Ramos | null, valor: number): Sinal[] {
+export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, ramos: Ramos | null, valor: number, dataRef: string | null = null): Sinal[] {
   const out: Sinal[] = [];
+  const ref = dataRef ? Date.parse(dataRef) : Date.now();
+  const mesesAntes = (iso: string | null) => (iso ? (ref - Date.parse(iso)) / (30.44 * 86_400_000) : null);
+  const abriuAntes = mesesAntes(emp.abertura);
+  const socioAntes = mesesAntes(emp.entradaSocioMaisRecente);
+
+  // ---- cara de fachada ----
+  if (abriuAntes !== null && abriuAntes >= 0 && abriuAntes < 12 && valor >= 200_000)
+    out.push({
+      id: "aberta_pra_licitacao",
+      titulo: `Aberta ${Math.max(1, Math.round(abriuAntes))} ${Math.round(abriuAntes) <= 1 ? "mês" : "meses"} antes do edital`,
+      detalhe: `${emp.nomeFantasia || emp.razaoSocial} nasceu em ${emp.abertura?.split("-").reverse().join("/")}, pouco antes desta licitação sair, e levou ${brl(valor)}. Empresa criada sob medida para uma disputa é um dos padrões mais comuns de fachada.`,
+      pergunta: "Quais atestados ela apresentou, se mal existia? De quem são?",
+      peso: 2.5,
+    });
+  else if (abriuAntes !== null && abriuAntes > 36 && socioAntes !== null && socioAntes >= 0 && socioAntes < 18 && valor >= 500_000)
+    out.push({
+      id: "reformada_pra_licitacao",
+      titulo: "Empresa antiga com dono novo, logo antes do edital",
+      detalhe: `O CNPJ é de ${ano(emp.abertura)}, mas o sócio mais recente entrou ${Math.round(socioAntes)} ${Math.round(socioAntes) === 1 ? "mês" : "meses"} antes desta licitação. Comprar CNPJ antigo serve para herdar tempo de mercado e atestados que não são de quem está no comando agora.`,
+      pergunta: "Os atestados apresentados são de quando a empresa era de outros donos?",
+      peso: 1.5,
+    });
+
+  if (emp.capitalSocial !== null && valor >= 500_000 && emp.capitalSocial < valor * 0.02)
+    out.push({
+      id: "capital_baixo",
+      titulo: `Capital de ${brl(emp.capitalSocial)} para um contrato de ${brl(valor)}`,
+      detalhe: `O capital social declarado é ${((emp.capitalSocial / valor) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% do valor da licitação. Capital não é caixa, mas empresa com estrutura de verdade para um contrato desse tamanho costuma declarar mais.`,
+      pergunta: "O edital exigiu capital mínimo ou patrimônio líquido? A empresa comprovou?",
+      peso: 1,
+    });
+
+  if (emp.mei && valor > 81_000)
+    out.push({
+      id: "mei",
+      titulo: "Microempreendedor individual",
+      detalhe: `É MEI, cujo limite é faturar R$ 81 mil por ano, e levou ${brl(valor)}.`,
+      pergunta: "Como um MEI vai executar e faturar esse valor sem sair do regime?",
+      peso: 2,
+    });
+
+  if (emp.complemento && /\b(casa|apto|apartamento|ap\b|fundos|resid|quintal|lote)\b/i.test(emp.complemento))
+    out.push({
+      id: "sede_residencial",
+      titulo: "Sede em endereço residencial",
+      detalhe: `O complemento do endereço na Receita é “${emp.complemento}”. Pode ser só um escritório em casa, mas vale olhar a fachada no mapa abaixo.`,
+      peso: 0.5,
+    });
+
+  if (emp.email && /contab|contador|escrit/i.test(emp.email))
+    out.push({
+      id: "email_contador",
+      titulo: "E-mail do cadastro é de contador",
+      detalhe: `O e-mail na Receita é ${emp.email}. Empresa que nem e-mail próprio tem costuma ser só papel, mas pequenas empresas também fazem isso.`,
+      peso: 0.5,
+    });
+
   const nome = emp.nomeFantasia || emp.razaoSocial;
   const idade = anosDesde(emp.abertura);
   const socio = anosDesde(emp.entradaSocioMaisRecente);

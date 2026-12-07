@@ -26,10 +26,13 @@ type GetOptions = {
   retries?: number;
   /** nome amigável da fonte, para mensagens de erro */
   source?: string;
+  headers?: Record<string, string>;
 };
 
 const MIN_GAP_MS: Record<string, number> = {
   "pncp.gov.br": 400,
+  // OpenStreetMap pede no máximo 1 consulta por segundo
+  "nominatim.openstreetmap.org": 1100,
   "brasilapi.com.br": 250,
 };
 
@@ -62,7 +65,7 @@ function enqueue<T>(host: string, task: () => Promise<T>): Promise<T> {
  * "nenhum resultado").
  */
 export async function getJson<T>(url: string, opts: GetOptions = {}): Promise<T | null> {
-  const { revalidate = 6 * 3600, timeoutMs = 30_000, retries = 3, source = new URL(url).host } = opts;
+  const { revalidate = 6 * 3600, timeoutMs = 30_000, retries = 3, source = new URL(url).host, headers = {} } = opts;
   const host = new URL(url).host;
 
   let attempt = 0;
@@ -73,7 +76,7 @@ export async function getJson<T>(url: string, opts: GetOptions = {}): Promise<T 
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
         return await fetch(url, {
-          headers: { accept: "application/json", "user-agent": "raio-x-licitacoes (projeto civico)" },
+          headers: { accept: "application/json", "user-agent": "raio-x-licitacoes (projeto civico; github.com/G4rutti/raio-x-licitacoes)", ...headers },
           signal: ctrl.signal,
           ...(revalidate > 0 ? { next: { revalidate } } : { cache: "no-store" as const }),
         });

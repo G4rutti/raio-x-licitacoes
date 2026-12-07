@@ -183,7 +183,14 @@ export function Raiox({ id, objeto }: { id: string; objeto: string }) {
                   <dt>Aberta em</dt>
                   <dd>{data(e.empresa.abertura)}</dd>
                   <dt>Sede</dt>
-                  <dd>{e.empresa.cidade ?? "não informada"}</dd>
+                  <dd>
+                    {e.empresa.endereco ?? e.empresa.cidade ?? "não informada"}
+                    {e.empresa.complemento ? <span className="muted"> ({e.empresa.complemento.toLowerCase()})</span> : null}
+                  </dd>
+                  <dt>Contato na Receita</dt>
+                  <dd>
+                    {[...e.empresa.telefones.map((t) => `(${t.slice(0, 2)}) ${t.slice(2)}`), e.empresa.email].filter(Boolean).join(" · ") || "nenhum"}
+                  </dd>
                   <dt>Porte</dt>
                   <dd>
                     {e.empresa.porte ?? "não informado"}
@@ -206,6 +213,56 @@ export function Raiox({ id, objeto }: { id: string; objeto: string }) {
               ) : (
                 <p className="small muted">Cadastro da Receita indisponível agora{e.erro ? ` (${e.erro})` : ""}.</p>
               )}
+              {e.sede && (
+                <div className="perfil">
+                  <h4>A sede, no mapa</h4>
+                  <div className="mapa">
+                    <iframe
+                      title={`Mapa da sede de ${e.empresa?.razaoSocial ?? e.cnpj}`}
+                      src={e.sede.links.embed}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                  <p className="small" style={{ marginTop: "0.5rem" }}>
+                    <a className="btn" href={e.sede.links.streetView} target="_blank" rel="noopener noreferrer">
+                      Ver a fachada no Street View
+                    </a>{" "}
+                    <span className="muted">
+                      {e.sede.ponto.precisao === "endereco"
+                        ? "Ponto no número exato."
+                        : e.sede.ponto.precisao === "rua"
+                          ? "O mapa só achou a rua, não o número: procure a fachada ao longo dela."
+                          : "O mapa só achou o bairro."}{" "}
+                      Casa, terreno baldio ou sala de contador numa empresa que fatura milhões merece pergunta.
+                    </span>
+                  </p>
+                </div>
+              )}
+              {e.obrasParadas.length > 0 && (
+                <div className="perfil">
+                  <h4>Obras paradas no estado (TCE-RJ)</h4>
+                  <ul className="files">
+                    {e.obrasParadas.map((o, i) => (
+                      <li key={i}>
+                        <strong>{o.ente}</strong> · {o.nome.toLowerCase()} · parada desde {data(o.desde)}
+                        {o.valorPago ? ` · ${brl(o.valorPago)} pagos de ${brl(o.valorContrato)}` : ""}
+                        {o.motivo ? <span className="muted"> · motivo: {o.motivo.toLowerCase()}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p className="small muted" style={{ marginTop: "0.75rem" }}>
+                {e.obrasParadas.length === 0 ? "Nenhuma obra parada no cadastro do TCE-RJ. " : ""}
+                {e.sancoes === null
+                  ? d.sancoesConfiguradas
+                    ? "Não deu pra consultar o cadastro de empresas punidas agora."
+                    : "Consulta ao cadastro federal de empresas punidas (CEIS/CNEP) ainda não ligada neste site."
+                  : e.sancoes.length === 0
+                    ? "Nada no cadastro federal de empresas punidas (CEIS/CNEP)."
+                    : `${e.sancoes.length} registro(s) no cadastro federal de empresas punidas.`}
+              </p>
               {e.historico && e.historico.nomes.length > 0 && (
                 <div className="perfil">
                   <h4>Nomes que usou</h4>
@@ -282,6 +339,92 @@ export function Raiox({ id, objeto }: { id: string; objeto: string }) {
               )}
             </div>
           ))}
+        </section>
+      )}
+
+      <section className="section" aria-labelledby="s-ligacoes">
+        <h2 id="s-ligacoes">Os concorrentes se conhecem?</h2>
+        <p className="small muted">
+          Comparei sócios, endereço, telefone e e-mail na Receita de cada empresa da disputa. O TCE-RJ não informa o CNPJ de quem perdeu: só acho
+          quando a empresa já teve contrato ou compra direta com a prefeitura.
+        </p>
+        <ul className="disputa">
+          {d.participantes.map((p) => (
+            <li key={p.nome}>
+              <span className={`chip${p.venceu ? " hot" : ""}`}>{p.venceu ? "ganhou" : "perdeu"}</span> {p.nome}{" "}
+              {p.cnpj ? (
+                <Link className="mono small" href={`/fornecedor/${p.cnpj}`}>
+                  {cnpjFmt(p.cnpj)}
+                </Link>
+              ) : (
+                <span className="small muted">CNPJ não encontrado</span>
+              )}
+            </li>
+          ))}
+        </ul>
+        {(() => {
+          const comCnpj = d.participantes.filter((p) => p.cnpj).length;
+          if (d.ligacoes.length)
+            return (
+              <ul className="signals" style={{ marginTop: "1rem" }}>
+                {d.ligacoes.map((x, i) => (
+                  <li key={i} className={x.tipo === "dominio" ? "low" : ""}>
+                    <strong>
+                      {x.a} e {x.b}
+                    </strong>
+                    <span className="small">{x.detalhe}</span>
+                  </li>
+                ))}
+              </ul>
+            );
+          return (
+            <p className="small" style={{ marginTop: "1rem" }}>
+              {comCnpj < 2
+                ? `Achei o CNPJ de ${comCnpj} de ${d.participantes.length}. Com menos de duas empresas identificadas não tem o que cruzar: a ata da sessão, que dá pra pedir abaixo, traz o CNPJ de todas.`
+                : `Nenhuma ligação entre as ${comCnpj} empresas identificadas.`}
+            </p>
+          );
+        })()}
+      </section>
+
+      {d.local && (
+        <section className="section" aria-labelledby="s-local">
+          <h2 id="s-local">Onde é</h2>
+          <p className="small">
+            O objeto cita <strong>{d.local.texto.toLowerCase()}</strong>. No mapa: {d.local.ponto.nome.split(",").slice(0, 3).join(",")}.
+          </p>
+          <div className="mapa">
+            <iframe title={`Mapa: ${d.local.texto}`} src={d.local.links.embed} loading="lazy" referrerPolicy="no-referrer" />
+          </div>
+          <p className="small" style={{ marginTop: "0.5rem" }}>
+            <a className="btn" href={d.local.links.streetView} target="_blank" rel="noopener noreferrer">
+              Ver o local no Street View
+            </a>{" "}
+            <a className="btn" href={`https://news.google.com/search?q=${encodeURIComponent(`"${d.local.texto}" Resende`)}&hl=pt-BR`} target="_blank" rel="noopener noreferrer">
+              Notícias e fotos do local
+            </a>
+          </p>
+          {d.local.fotos.length > 0 && (
+            <>
+              <p className="small muted">
+                Fotos públicas tiradas a até 300 m do ponto, no Wikimedia Commons. Mostram o lugar, não necessariamente a obra.
+              </p>
+              <ul className="fotos">
+                {d.local.fotos.map((f) => (
+                  <li key={f.pagina}>
+                    <a href={f.pagina} target="_blank" rel="noopener noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={f.thumb} alt={f.titulo} loading="lazy" />
+                    </a>
+                    <span className="small muted">
+                      {f.titulo} · {f.distancia} m{f.autor ? ` · ${f.autor}` : ""}
+                      {f.licenca ? ` · ${f.licenca}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
 
