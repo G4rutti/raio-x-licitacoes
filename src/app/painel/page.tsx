@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getLista } from "@/lib/dados";
 import { brl, brlCurto, pct, unidadeCurta } from "@/lib/format";
 import { nomeKey, type Licitacao } from "@/lib/licitacoes";
+import { Reticula } from "@/components/Reticula";
 
 export const metadata = { title: "Painel · Raio-X Resende" };
 export const maxDuration = 300;
@@ -76,6 +77,34 @@ export default async function Painel() {
       </section>
 
       <div className="wrap">
+        <section className="section" aria-labelledby="s-mult">
+          <h2 id="s-mult">Órgão por órgão</h2>
+          <p className="small muted">
+            Cada ponto é uma licitação, do maior valor para o menor; o tamanho é o valor. Pintado: só uma empresa disputou. Vazado: teve disputa ou
+            o número de participantes não foi informado.
+          </p>
+          <div className="multiplos">
+            {secretarias
+              .filter((s) => s.n >= 8)
+              .map((s) => {
+                const doOrgao = ls.filter((l) => l.unidade === s.chave);
+                return (
+                  <div key={s.chave}>
+                    <h3>{unidadeCurta(s.nome)}</h3>
+                    <p className="n">
+                      {s.n} licitações · <strong>{pct(s.valor ? s.valorSozinha / s.valor : 0, 0)} do valor sem disputa</strong>
+                    </p>
+                    <Reticula
+                      colunas={20}
+                      pontos={doOrgao.map((l) => ({ valor: valorDe(l), sozinha: l.participantes === 1 }))}
+                      rotulo={`${unidadeCurta(s.nome)}: ${s.n} licitações, ${s.sozinha} com uma única empresa`}
+                    />
+                  </div>
+                );
+              })}
+          </div>
+        </section>
+
         <section className="section" aria-labelledby="s-sec">
           <h2 id="s-sec">Por quem comprou</h2>
           <div className="tablewrap">

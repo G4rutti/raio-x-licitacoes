@@ -1,7 +1,8 @@
 import { connection } from "next/server";
 import { getLista } from "@/lib/dados";
-import { brlCurto, pct } from "@/lib/format";
+import { brlCurto, objetoTitulo, pct } from "@/lib/format";
 import { Lista, type LinhaLista } from "@/components/Lista";
+import { Reticula } from "@/components/Reticula";
 
 export default async function Home() {
   await connection();
@@ -24,9 +25,12 @@ export default async function Home() {
   }
 
   const L = lista.licitacoes;
-  const unicos = L.filter((l) => l.participantes === 1);
+  // compras de verdade: sem venda de folha a banco e sem valor com erro de cadastro
+  const compras = L.filter((l) => l.natureza === "despesa" && !l.inconsistencia);
+  const unicos = compras.filter((l) => l.participantes === 1);
   const valorUnicos = unicos.reduce((t, l) => t + (l.valorHomologado ?? l.valorEstimado ?? 0), 0);
-  const comParticipantes = L.filter((l) => l.participantes !== null).length;
+  const comParticipantes = compras.filter((l) => l.participantes !== null).length;
+  const totalCompras = compras.reduce((t, l) => t + (l.valorHomologado ?? l.valorEstimado ?? 0), 0);
   const comSinais = L.filter((l) => l.sinais.some((s) => s.peso >= 2)).length;
 
   const linhas: LinhaLista[] = L.map((l) => ({
@@ -35,7 +39,10 @@ export default async function Home() {
     unidade: l.unidade,
     modalidade: l.modalidade,
     edital: l.edital,
-    objeto: l.objeto.length > 260 ? l.objeto.slice(0, 260) + "…" : l.objeto,
+    objeto: (() => {
+      const t = objetoTitulo(l.objeto);
+      return t.length > 260 ? t.slice(0, 260) + "…" : t;
+    })(),
     valor: l.valorHomologado ?? l.valorEstimado,
     homologado: l.valorHomologado !== null,
     participantes: l.participantes,
@@ -49,32 +56,44 @@ export default async function Home() {
   return (
     <>
       <section className="lede">
-        <div className="wrap">
-          <div className="kicker">{lista.anos.join(" e ")} · TCE-RJ + PNCP + Receita</div>
-          <h1>O que a Prefeitura de {lista.municipio.nome} comprou, e de quem</h1>
-          <p>
-            <strong>{L.length.toLocaleString("pt-BR")}</strong> licitações informadas ao TCE-RJ. Em{" "}
-            <strong>{unicos.length.toLocaleString("pt-BR")}</strong> delas só uma empresa participou, somando{" "}
-            <strong>{brlCurto(valorUnicos)}</strong>
-            {comParticipantes ? <> ({pct(unicos.length / comParticipantes, 0)} das que têm participantes informados)</> : null}. A lista abaixo
-            começa pelas que juntam mais sinais de atenção e mais dinheiro.
-          </p>
+        <div className="wrap lede-grid">
+          <div>
+            <div className="kicker">Edição de {new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}</div>
+            <h1>{brlCurto(valorUnicos)} em compras que ninguém disputou</h1>
+            <p>
+              Das <strong>{compras.length.toLocaleString("pt-BR")}</strong> licitações que a Prefeitura de {lista.municipio.nome} informou ao TCE-RJ em{" "}
+              {lista.anos.join(" e ")}, <strong>{unicos.length.toLocaleString("pt-BR")}</strong> tiveram uma empresa só na disputa
+              {comParticipantes ? <> ({pct(unicos.length / comParticipantes, 0)} das que informam participantes)</> : null}.
+            </p>
+            <p>
+              Sem concorrente, ninguém puxa o preço pra baixo. A lista abaixo começa pelas licitações que juntam mais perguntas sem resposta e mais
+              dinheiro. Cada uma abre num Raio-X com a empresa, os itens e o que pedir à prefeitura.
+            </p>
+          </div>
+          <Reticula
+            pontos={compras.map((l) => ({ valor: l.valorHomologado ?? l.valorEstimado ?? 0, sozinha: l.participantes === 1 }))}
+            rotulo={`${compras.length} licitações, das quais ${unicos.length} com uma única empresa na disputa`}
+          />
         </div>
       </section>
 
       <div className="wrap">
         <div className="ledger" aria-label="Resumo">
           <div>
-            <div className="n">{L.length.toLocaleString("pt-BR")}</div>
-            <div className="l">licitações em {lista.anos.join(" e ")}</div>
+            <div className="l">[ licitações ]</div>
+            <div className="n">{compras.length.toLocaleString("pt-BR")}</div>
           </div>
           <div>
-            <div className="n">{unicos.length.toLocaleString("pt-BR")}</div>
-            <div className="l">com um único participante</div>
+            <div className="l">[ valor somado ]</div>
+            <div className="n">{brlCurto(totalCompras)}</div>
           </div>
           <div>
+            <div className="l">[ sem disputa ]</div>
+            <div className="n ink">{unicos.length.toLocaleString("pt-BR")}</div>
+          </div>
+          <div>
+            <div className="l">[ com sinal forte ]</div>
             <div className="n">{comSinais.toLocaleString("pt-BR")}</div>
-            <div className="l">com pelo menos um sinal forte</div>
           </div>
         </div>
 

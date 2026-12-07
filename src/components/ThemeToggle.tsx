@@ -21,7 +21,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <button type="button" className="btn" onClick={trocar} aria-pressed={tema === "dark"} aria-label="Tema escuro">
+    <button type="button" onClick={trocar} aria-pressed={tema === "dark"} aria-label="Tema escuro">
       {tema === "dark" ? "Tema claro" : "Tema escuro"}
     </button>
   );

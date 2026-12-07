@@ -37,3 +37,25 @@ export const unidadeCurta = (u: string) =>
       .replace(/\bINF E ADOL\b/g, "da Infância e Adolescência")
       .trim(),
   );
+
+const SIGLAS = /\b(rj|sp|mg|ubs|upa|cnpj|cpf|led|leds|smt|smasdh|sms|tce|pncp|epi|epis|gps|cmr|hmerj|samu|caps|cras|creas|sus|cep|abnt|nbr|pvc|gnv|glp|iptu|iss|tv|cctv|ciep|lgpd|sei|erp|kva|kw|m2|m²|m3|m³)\b/gi;
+
+/**
+ * Objeto da licitação em caixa normal para virar título: tira o número do
+ * processo (RSD-...) do começo, passa para minúsculas e devolve siglas e a
+ * primeira letra em maiúscula. O texto original continua na ficha.
+ */
+export function objetoTitulo(objeto: string): string {
+  const semCodigo = objeto.replace(/^\s*RSD\s*-?\s*[\d/]+\s*-?\s*/i, "").trim();
+  // só converte quando o texto veio todo (ou quase) em maiúsculas
+  const letras = semCodigo.replace(/[^A-Za-zÀ-ú]/g, "");
+  const maius = letras.replace(/[^A-ZÀ-Ý]/g, "").length;
+  if (!letras.length || maius / letras.length < 0.6) return semCodigo;
+  const t = semCodigo
+    .toLocaleLowerCase("pt-BR")
+    .replace(SIGLAS, (s) => s.toLocaleUpperCase("pt-BR"))
+    .replace(/\bresende\b/g, "Resende")
+    .replace(/\bnatalin/g, "natalin")
+    .replace(/\s+/g, " ");
+  return t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1);
+}

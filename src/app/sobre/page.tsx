@@ -54,7 +54,7 @@ export default function Sobre() {
           <p>Tudo aqui é consultado em fontes públicas no momento em que a página abre, com cache de algumas horas para não sobrecarregar as APIs.</p>
         </div>
       </section>
-      <div className="wrap" style={{ maxWidth: 780, paddingBottom: "4rem" }}>
+      <div className="wrap leitura">
         <section className="section">
           <h2>Fontes</h2>
           <dl className="facts">

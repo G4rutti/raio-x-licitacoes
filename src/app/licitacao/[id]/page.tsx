@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getLicitacao } from "@/lib/dados";
-import { brl, data, pct, unidadeCurta } from "@/lib/format";
+import { brl, data, objetoTitulo, pct, unidadeCurta } from "@/lib/format";
 import { pedidoLai } from "@/lib/lai";
 import { Raiox } from "@/components/Raiox";
 import { PedidoLai } from "@/components/PedidoLai";
@@ -52,7 +52,7 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
           <div className="kicker">
             <Link href="/">Todas as licitações</Link> / <span className="mono">{l.edital ?? l.processoTce}</span> · {unidadeCurta(l.unidade)}
           </div>
-          <h1 style={{ maxWidth: "28ch", fontSize: "clamp(1.6rem, 3.6vw, 2.4rem)" }}>{l.objeto}</h1>
+          <h1 className="titulo-objeto">{objetoTitulo(l.objeto)}</h1>
           <p>
             {l.participantes === null ? (
               <>O município não informou ao TCE-RJ quantas empresas participaram.</>
@@ -87,6 +87,8 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
           <section className="section" aria-labelledby="s-numeros">
             <h2 id="s-numeros">Os números</h2>
             <dl className="facts">
+              <dt>Objeto (como publicado)</dt>
+              <dd className="small">{l.objeto}</dd>
               <dt>Valor estimado</dt>
               <dd>{brl(l.valorEstimado, 2)}</dd>
               <dt>Valor homologado</dt>

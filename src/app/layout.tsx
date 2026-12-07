@@ -6,7 +6,7 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import "./globals.css";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { Nav } from "@/components/Nav";
 
 export const metadata: Metadata = {
   title: "Raio-X das licitações de Resende",
@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f4f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#121418" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#111213" },
   ],
 };
 
@@ -35,18 +35,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <header className="masthead">
           <div className="wrap">
-            <Link href="/" className="brand">
-              Raio-X <span>·</span> Resende
-            </Link>
-            <nav aria-label="Principal">
-              <Link href="/painel" className="btn">
-                Painel
+            <div className="folio">
+              <span>Resende, RJ · licitações de {new Date().getFullYear() - 1} e {new Date().getFullYear()}</span>
+              <span>TCE-RJ · PNCP · Receita Federal · consultados ao vivo</span>
+            </div>
+            <div className="nameplate">
+              <Link href="/" className="brand">
+                Raio<span>-</span>X
+                <small>O que a prefeitura de Resende compra, de quem e como</small>
               </Link>
-              <Link href="/sobre" className="btn">
-                Como funciona
-              </Link>
-              <ThemeToggle />
-            </nav>
+              <Nav />
+            </div>
           </div>
         </header>
         <main id="conteudo">{children}</main>
