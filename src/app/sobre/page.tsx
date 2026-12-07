@@ -5,12 +5,18 @@ export const metadata = { title: "Como funciona · Raio-X Resende" };
 
 const PESOS: [string, string, string][] = [
   ["participante_unico", "Só 1 participante", "3"],
+  ["rodizio", "Duas empresas se revezam entre ganhar e perder", "2,5"],
   ["desconto_baixo", "Desconto de até 7% com 3 ou mais concorrentes (até 3% com 2)", "2"],
   ["acima_estimado", "Homologado acima do estimado", "2"],
+  ["estimativa_inflada", "Única participante baixou entre 30% e 60%", "1,5"],
+  ["contrato_acima", "Contratos somam mais de 5% acima do homologado", "1,5"],
+  ["pago_acima", "Empenhado ou pago mais de 5% acima do contrato", "1,5"],
   ["poucos_participantes", "Só 2 participantes", "1"],
   ["lote_global", "Por lote ou preço global acima de R$ 1 mi", "1"],
   ["fornecedor_recorrente", "Mesmo vencedor em 8 ou mais processos", "1"],
-  ["perdedores_ausentes", "Perdedores não informados ao TCE-RJ", "0,5"],
+  ["mesmos_concorrentes", "Vencedor e perdedor disputaram juntos 3 ou mais vezes", "1"],
+  ["prazo_curto", "Menos de 8 dias entre edital e homologação", "1"],
+  ["participantes_sumidos", "Participantes informados sem nome (1 se nenhum perdedor tem nome)", "0,5 a 1"],
   ["orcamento_sigiloso", "Orçamento sigiloso", "0,5"],
 ];
 
