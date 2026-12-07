@@ -68,6 +68,8 @@ export type Raiox = {
   sinaisExtras: Sinal[];
   /** alguma fonte falhou no caminho: vale tentar de novo, e o resultado não vai para o cache */
   falhaTemporaria: boolean;
+  /** quais fontes falharam, para diagnóstico */
+  falhas: string[];
 };
 
 /** Procura a compra no PNCP usando o código do processo (RSD-...) ou as palavras do objeto. */
@@ -159,6 +161,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
     empresas: [],
     sinaisExtras: [],
     falhaTemporaria: false,
+    falhas: [],
     participantes: [],
     ligacoes: [],
     sancoesConfiguradas: sancoesConfiguradas(),
@@ -199,6 +202,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
   } catch (e) {
     out.pncpErro = e instanceof Error ? e.message : "Falha ao consultar o PNCP.";
     out.falhaTemporaria = true;
+    out.falhas.push("pncp");
   }
 
   // CNPJs dos vencedores: os do PNCP (por item) têm prioridade; senão os do TCE-RJ (contratos)
@@ -209,6 +213,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
   const [paradas, mapaCnpj] = await Promise.all([
     obrasParadas().catch(() => {
       out.falhaTemporaria = true;
+      out.falhas.push("receita");
       return [] as ObraParada[];
     }),
     cnpjsConhecidos(m.tce, l.ano).catch(() => new Map<string, string>()),
@@ -222,12 +227,14 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
     } catch (e) {
       item.erro = e instanceof Error ? e.message : "Receita indisponível";
       out.falhaTemporaria = true;
+      out.falhas.push("historico");
     }
     try {
       item.historico = await historicoFornecedor(cnpj);
     } catch {
       // histórico é complementar, mas sem ele os sinais de nome ficam de fora
       out.falhaTemporaria = true;
+      out.falhas.push("obras-paradas");
     }
     if (item.empresa) item.ramos = analisarRamos(item.empresa, l.objeto, item.historico);
     item.obrasParadas = paradas.filter((o) => o.cnpj === cnpj);
@@ -270,6 +277,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
       if (e) cadastros.set(p.cnpj, e);
     } catch {
       out.falhaTemporaria = true;
+      out.falhas.push("receita-participante");
     }
   }
   for (const p of out.participantes) p.nomeReceita = p.cnpj ? (cadastros.get(p.cnpj)?.razaoSocial ?? null) : null;
