@@ -39,6 +39,12 @@ export function Sinais({ sinais, pontos, valor }: { sinais: Sinal[]; pontos: num
         <span className={`stamp${pontos ? "" : " zero"}`}>{pontos.toLocaleString("pt-BR")}</span>
         <span className="small muted">pontos de atenção nos dados do TCE-RJ</span>
       </div>
+      {sinais.length > 0 && (
+        <p className="small muted" style={{ marginTop: "-0.5rem" }}>
+          Soma dos pesos {sinais.reduce((t, x) => t + x.peso, 0).toLocaleString("pt-BR")} × {fatorValor(valor).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}{" "}
+          pelo valor da licitação.
+        </p>
+      )}
       {extras && extras.length > 0 && (
         <p className="small" style={{ marginTop: "-0.5rem" }}>
           Somando os sinais da empresa:{" "}
