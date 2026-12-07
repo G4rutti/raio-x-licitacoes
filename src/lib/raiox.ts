@@ -213,7 +213,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
   const [paradas, mapaCnpj] = await Promise.all([
     obrasParadas().catch(() => {
       out.falhaTemporaria = true;
-      out.falhas.push("receita");
+      out.falhas.push("obras-paradas");
       return [] as ObraParada[];
     }),
     cnpjsConhecidos(m.tce, l.ano).catch(() => new Map<string, string>()),
@@ -227,14 +227,14 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
     } catch (e) {
       item.erro = e instanceof Error ? e.message : "Receita indisponível";
       out.falhaTemporaria = true;
-      out.falhas.push("historico");
+      out.falhas.push("receita");
     }
     try {
       item.historico = await historicoFornecedor(cnpj);
     } catch {
       // histórico é complementar, mas sem ele os sinais de nome ficam de fora
       out.falhaTemporaria = true;
-      out.falhas.push("obras-paradas");
+      out.falhas.push("historico");
     }
     if (item.empresa) item.ramos = analisarRamos(item.empresa, l.objeto, item.historico);
     item.obrasParadas = paradas.filter((o) => o.cnpj === cnpj);

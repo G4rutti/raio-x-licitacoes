@@ -30,7 +30,7 @@ type Linha = {
 
 export async function obrasParadas(): Promise<ObraParada[]> {
   const ano = new Date().getFullYear();
-  const d = await getJson<unknown>(`https://dados.tcerj.tc.br/api/v1/obras_paralisadas?ano=${ano}`, {
+  const d = await getJson<unknown>(`https://dados.tcerj.tc.br/api/v1/obras_paralisadas?ano=${ano}&jsonfull=true`, {
     source: "TCE-RJ (obras paralisadas)",
     timeoutMs: 45_000,
     retries: 1,
