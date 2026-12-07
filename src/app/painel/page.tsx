@@ -56,7 +56,7 @@ export default async function Painel() {
             <Link href="/">Todas as licitações</Link> / Painel {lista.anos.join(" e ")}
           </div>
           <h1 className="titulo-materia">
-            {brlCurto(totalSozinha)} em compras com uma empresa só na disputa
+            <span className="grifo">{brlCurto(totalSozinha)}</span> <span className="apagado">em compras com uma empresa só na disputa</span>
           </h1>
           <p>
             De {brlCurto(total)} em licitações de Resende com vencedor informado ao TCE-RJ em {lista.anos.join(" e ")},{" "}

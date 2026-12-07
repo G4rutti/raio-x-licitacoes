@@ -1259,3 +1259,8 @@ footer.colophon p {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* primeira seção logo depois do topo da página: respiro em vez de colar no fio */
+.lede + .wrap > .section:first-child,
+.lede + div > .section:first-child {
+  padding-top: 2.5rem;
+}
