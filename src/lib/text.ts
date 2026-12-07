@@ -137,6 +137,14 @@ export function dedupeDescricao(s: string): string {
       return head;
     }
   }
+  // descrição curta + detalhada coladas sem espaço ("...AMPLIACAOCONTRATACAO DE...")
+  const inicio = t.slice(0, 20);
+  const p = inicio.length === 20 ? t.indexOf(inicio, 20) : -1;
+  if (p > 0) {
+    const a = t.slice(0, p).trim();
+    const b = t.slice(p).trim();
+    return b.length >= a.length ? b : a;
+  }
   return t;
 }
 

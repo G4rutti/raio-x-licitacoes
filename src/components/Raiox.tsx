@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 import type { Raiox as RaioxData } from "@/lib/raiox";
 import { brl, cnpjFmt, data } from "@/lib/format";
 import { Comparar } from "./Comparar";
+import { EVENTO_SINAIS } from "./Sinais";
 
 type Estado = { s: "carregando" } | { s: "erro"; msg: string } | { s: "ok"; d: RaioxData };
 
-export function Raiox({ id, valorProcesso }: { id: string; valorProcesso: number | null }) {
+export function Raiox({ id, objeto }: { id: string; objeto: string }) {
   const [st, setSt] = useState<Estado>({ s: "carregando" });
   const [tentativa, setTentativa] = useState(0);
 
@@ -21,8 +22,16 @@ export function Raiox({ id, valorProcesso }: { id: string; valorProcesso: number
         if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
         return j as RaioxData;
       })
-      .then((d) => vivo && setSt({ s: "ok", d }))
-      .catch((e) => vivo && setSt({ s: "erro", msg: e instanceof Error ? e.message : String(e) }));
+      .then((d) => {
+        if (!vivo) return;
+        setSt({ s: "ok", d });
+        window.dispatchEvent(new CustomEvent(EVENTO_SINAIS, { detail: d.sinaisExtras }));
+      })
+      .catch((e) => {
+        if (!vivo) return;
+        setSt({ s: "erro", msg: e instanceof Error ? e.message : String(e) });
+        window.dispatchEvent(new CustomEvent(EVENTO_SINAIS, { detail: [] }));
+      });
     return () => {
       vivo = false;
     };
@@ -59,21 +68,6 @@ export function Raiox({ id, valorProcesso }: { id: string; valorProcesso: number
 
   return (
     <>
-      {d.sinaisExtras.length > 0 && (
-        <section className="section" aria-labelledby="s-extras">
-          <h2 id="s-extras">O que mais apareceu</h2>
-          <ul className="signals">
-            {d.sinaisExtras.map((s) => (
-              <li key={s.id + s.titulo} className={s.peso >= 1.5 ? "" : "low"}>
-                <strong>{s.titulo}</strong>
-                <span className="small muted">{s.detalhe}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="small muted">Fontes: cadastro de CNPJ da Receita Federal e documentos do fornecedor no PNCP.</p>
-        </section>
-      )}
-
       <section className="section" aria-labelledby="s-itens">
         <h2 id="s-itens">Itens e preços</h2>
         {d.pncp ? (
@@ -128,7 +122,14 @@ export function Raiox({ id, valorProcesso }: { id: string; valorProcesso: number
                         </details>
                       )}
                       {it.fornecedor && variosFornecedores && <div className="small muted">{it.fornecedor}</div>}
-                      <Comparar descricao={it.descricao} unitario={it.unitarioHomologado ?? it.unitarioEstimado} excluirCnpj={excluir} />
+                      <Comparar
+                        descricao={it.descricao}
+                        unitario={it.unitarioHomologado ?? it.unitarioEstimado}
+                        quantidade={it.quantidade}
+                        unidade={it.unidade}
+                        contexto={objeto}
+                        excluirCnpj={excluir}
+                      />
                     </td>
                     <td className="num" data-label="Quantidade">
                       <span>
@@ -178,14 +179,72 @@ export function Raiox({ id, valorProcesso }: { id: string; valorProcesso: number
                   <dd>{e.empresa.cnaePrincipal ?? "não informada"}</dd>
                   <dt>Atividades secundárias</dt>
                   <dd>{e.empresa.qtdCnaesSecundarios}</dd>
+                  <dt>Situação</dt>
+                  <dd>{e.empresa.situacao ?? "não informada"}</dd>
                   <dt>Sócios</dt>
                   <dd>
                     {e.empresa.qtdSocios}
-                    {e.empresa.entradaSocioMaisRecente ? `, o mais recente desde ${data(e.empresa.entradaSocioMaisRecente)}` : ""}
+                    {e.empresa.entradasSocios.length ? ` (entradas: ${e.empresa.entradasSocios.map((x) => data(x)).join(", ")})` : ""}
                   </dd>
                 </dl>
               ) : (
                 <p className="small muted">Cadastro da Receita indisponível agora{e.erro ? ` (${e.erro})` : ""}.</p>
+              )}
+              {e.historico && e.historico.nomes.length > 0 && (
+                <div className="perfil">
+                  <h4>Nomes que usou</h4>
+                  <ol className="linha">
+                    {e.historico.nomes.map((n) => (
+                      <li key={n.nome}>
+                        <span className="mono muted small">
+                          {n.primeiro.slice(0, 7).split("-").reverse().join("/")}
+                          {n.ultimo.slice(0, 7) !== n.primeiro.slice(0, 7) ? ` a ${n.ultimo.slice(0, 7).split("-").reverse().join("/")}` : ""}
+                        </span>{" "}
+                        {n.nome} <span className="muted small">({n.vezes} {n.vezes === 1 ? "contrato" : "contratos"})</span>
+                      </li>
+                    ))}
+                  </ol>
+                  {e.historico.nomes.length === 1 && <p className="small muted">Nos contratos do PNCP ela sempre aparece com o mesmo nome.</p>}
+                </div>
+              )}
+              {e.ramos && (
+                <div className="perfil">
+                  <h4>Ramos registrados na Receita</h4>
+                  <p className="small" style={{ marginTop: 0 }}>
+                    {e.ramos.total} atividades em {e.ramos.setores.length} {e.ramos.setores.length === 1 ? "ramo" : "ramos"}.{" "}
+                    {e.ramos.batemComObjeto.length ? (
+                      <>
+                        Batem com o que ela vendeu aqui: <strong>{e.ramos.batemComObjeto.slice(0, 3).map((x) => x.toLowerCase()).join("; ")}</strong>
+                        {e.ramos.batemComObjeto.length > 3 ? ` e mais ${e.ramos.batemComObjeto.length - 3}` : ""}.
+                      </>
+                    ) : (
+                      <strong>Nenhuma delas fala do que ela vendeu nesta licitação.</strong>
+                    )}
+                  </p>
+                  <ul className="chips">
+                    {e.ramos.setores.map((x) => (
+                      <li key={x.setor} className="chip" title={x.exemplos.join("; ")}>
+                        {x.setor} · {x.qtd}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {e.historico && e.historico.palavras.length > 0 && (
+                <div className="perfil">
+                  <h4>O que ela mais vende para outros órgãos</h4>
+                  <p className="small" style={{ marginTop: 0 }}>
+                    Em {e.historico.total.toLocaleString("pt-BR")} documentos no PNCP, para {e.historico.orgaos} órgãos em {e.historico.locais}{" "}
+                    {e.historico.locais === 1 ? "lugar" : "lugares"}, as palavras que mais se repetem nos objetos são:{" "}
+                    {e.historico.palavras.slice(0, 8).map((p, i) => (
+                      <span key={p.palavra}>
+                        {i > 0 && ", "}
+                        <strong>{p.palavra}</strong> <span className="muted">({p.vezes})</span>
+                      </span>
+                    ))}
+                    .
+                  </p>
+                </div>
               )}
               {e.historico && e.historico.documentos.length > 0 && (
                 <details style={{ marginTop: "0.75rem" }}>
@@ -194,7 +253,7 @@ export function Raiox({ id, valorProcesso }: { id: string; valorProcesso: number
                     {e.historico.nomesUsados.length > 1 ? `, com ${e.historico.nomesUsados.length} nomes` : ""}
                   </summary>
                   <ul className="files" style={{ marginTop: "0.5rem" }}>
-                    {e.historico.documentos.slice(0, 15).map((h, i) => (
+                    {e.historico.documentos.slice(0, 30).map((h, i) => (
                       <li key={i}>
                         <span className="mono muted">{data(h.data)}</span> · {h.local || "sem local"} · {h.orgao} ·{" "}
                         <a href={h.link} target="_blank" rel="noopener noreferrer">

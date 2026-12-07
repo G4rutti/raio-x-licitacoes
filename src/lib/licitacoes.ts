@@ -6,8 +6,20 @@ import { jaccard, keywords, normalize } from "./text";
 import { tce, type TceLicitacao, type TceParticipante } from "./sources/tce";
 import type { Municipio } from "./municipios";
 import { avaliar, type Sinal } from "./risk";
+import type { TceContrato } from "./sources/tce";
 
 export type Vencedor = { nome: string; cnpj: string | null };
+
+export type ContratoLigado = {
+  numero: string;
+  contratado: string;
+  cnpj: string | null;
+  assinatura: string | null;
+  vencimento: string | null;
+  valor: number | null;
+  empenhado: number | null;
+  pago: number | null;
+};
 
 export type Licitacao = {
   id: string;
@@ -28,6 +40,13 @@ export type Licitacao = {
   participantes: number | null;
   perdedoresInformados: number;
   vencedores: Vencedor[];
+  /** nomes dos perdedores informados ao TCE-RJ */
+  perdedores: string[];
+  /** número do processo como aparece nas tabelas de licitantes e contratos (ex.: 070/2026) */
+  processoInterno: string | null;
+  contratos: ContratoLigado[];
+  /** dias entre a publicação do edital e a homologação */
+  diasAteHomologar: number | null;
   sinais: Sinal[];
   pontos: number;
 };
@@ -81,6 +100,15 @@ export async function listarLicitacoes(m: Municipio, anos: number[]): Promise<Li
       if (c.Contratado && c.CNPJCPFContratado && c.CNPJCPFContratado.replace(/\D/g, "").length === 14)
         cnpjPorNome.set(nomeKey(c.Contratado), c.CNPJCPFContratado.replace(/\D/g, ""));
 
+  const contratosPorProcesso = new Map<string, TceContrato[]>();
+  for (const a of porAno)
+    for (const c of a.contr) {
+      if (!c.ProcessoLicitatorio) continue;
+      const k = c.ProcessoLicitatorio.trim();
+      if (!contratosPorProcesso.has(k)) contratosPorProcesso.set(k, []);
+      contratosPorProcesso.get(k)!.push(c);
+    }
+
   const out: Licitacao[] = [];
   for (const { ano, lic, venc, perd } of porAno) {
     const grupos = new Map<string, Grupo>();
@@ -116,7 +144,26 @@ export async function listarLicitacoes(m: Municipio, anos: number[]): Promise<Li
       const r0 = g?.rows[0];
       const est = l.ValorEstimado ?? r0?.ValorEstimado ?? null;
       const hom = r0?.ValorHomologacao ?? null;
-      const nomes = [...new Set((g?.rows ?? []).map((r) => r.Participante.replace(/^\.+\s*/, "").trim()))];
+      const limpa = (n: string) => n.replace(/^\.+\s*/, "").trim();
+      const nomes = [...new Set((g?.rows ?? []).map((r) => limpa(r.Participante)))];
+      const perdedores = [...new Set((g?.perdedores ?? []).map((r) => limpa(r.Participante)))];
+      const chavesVenc = new Set(nomes.map(nomeKey));
+      const processoInterno = r0?.ProcessoLicitatorio?.trim() ?? null;
+      const contratos: ContratoLigado[] = (processoInterno ? contratosPorProcesso.get(processoInterno) ?? [] : [])
+        .filter((c) => c.Contratado && chavesVenc.has(nomeKey(c.Contratado)))
+        .map((c) => ({
+          numero: c.NumeroContrato,
+          contratado: c.Contratado!,
+          cnpj: c.CNPJCPFContratado?.replace(/\D/g, "") || null,
+          assinatura: c.DataAssinaturaContrato,
+          vencimento: c.DataVencimentoContrato ?? null,
+          valor: c.ValorContrato,
+          empenhado: c.ValorEmpenhado,
+          pago: c.ValorPago,
+        }));
+      const dEd = l.DataPublicacaoEdital ? Date.parse(l.DataPublicacaoEdital) : NaN;
+      const homIso = l.DataHomologacao ?? r0?.DataHomologacao ?? null;
+      const dHom = homIso ? Date.parse(homIso) : NaN;
       const base = {
         id: idFor(l),
         ano,
@@ -134,8 +181,12 @@ export async function listarLicitacoes(m: Municipio, anos: number[]): Promise<Li
         dataHomologacao: l.DataHomologacao ?? r0?.DataHomologacao ?? null,
         orcamentoSigiloso: l.OrcamentoSigiloso === "SIM",
         participantes: r0?.QuantidadeParticipante ? Number(r0.QuantidadeParticipante) : null,
-        perdedoresInformados: new Set((g?.perdedores ?? []).map((p) => p.Participante)).size,
+        perdedoresInformados: perdedores.length,
         vencedores: nomes.map((n) => ({ nome: n, cnpj: cnpjPorNome.get(nomeKey(n)) ?? null })),
+        perdedores,
+        processoInterno,
+        contratos,
+        diasAteHomologar: Number.isFinite(dEd) && Number.isFinite(dHom) && dHom >= dEd ? Math.round((dHom - dEd) / 86_400_000) : null,
       };
       out.push({ ...base, sinais: [], pontos: 0 });
     }

@@ -32,10 +32,14 @@ export type Empresa = {
   capitalSocial: number | null;
   simples: boolean | null;
   cnaePrincipal: string | null;
+  cnaePrincipalCodigo: number | null;
+  cnaesSecundarios: { codigo: number; descricao: string }[];
   qtdCnaesSecundarios: number;
   cidade: string | null;
   qtdSocios: number;
   entradaSocioMaisRecente: string | null;
+  /** datas de entrada de cada sócio atual, sem nomes */
+  entradasSocios: string[];
 };
 
 export async function empresa(cnpj: string): Promise<Empresa | null> {
@@ -58,10 +62,13 @@ export async function empresa(cnpj: string): Promise<Empresa | null> {
     capitalSocial: d.capital_social,
     simples: d.opcao_pelo_simples,
     cnaePrincipal: d.cnae_fiscal_descricao,
+    cnaePrincipalCodigo: d.cnae_fiscal,
+    cnaesSecundarios: (d.cnaes_secundarios ?? []).filter((c) => c.codigo),
     qtdCnaesSecundarios: d.cnaes_secundarios?.length ?? 0,
     cidade: d.municipio && d.uf ? `${titleCase(d.municipio)}/${d.uf}` : null,
     qtdSocios: d.qsa?.length ?? 0,
     entradaSocioMaisRecente: entradas.sort().at(-1) ?? null,
+    entradasSocios: entradas.sort(),
   };
 }
 

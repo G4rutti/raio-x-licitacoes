@@ -16,7 +16,16 @@ function mediana(xs: number[]) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-export function Comparar({ descricao, unitario, excluirCnpj }: { descricao: string; unitario: number | null; excluirCnpj?: string }) {
+type Props = {
+  descricao: string;
+  unitario: number | null;
+  quantidade?: number;
+  unidade?: string;
+  contexto?: string;
+  excluirCnpj?: string;
+};
+
+export function Comparar({ descricao, unitario, quantidade, unidade, contexto, excluirCnpj }: Props) {
   const [st, setSt] = useState<Estado>({ s: "parado" });
   const [fora, setFora] = useState<Set<number>>(new Set());
 
@@ -26,13 +35,14 @@ export function Comparar({ descricao, unitario, excluirCnpj }: { descricao: stri
       const r = await fetch("/api/comparar", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ descricao, unitario, excluirCnpj }),
+        body: JSON.stringify({ descricao, unitario, quantidade, unidade, contexto, excluirCnpj }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
       const d = j as Comparacao;
       // começa desmarcando os candidatos menos parecidos; quem lê ajusta
-      setFora(new Set(d.candidatos.map((c, i) => (c.similaridade < PARECENCA_PADRAO ? i : -1)).filter((i) => i >= 0)));
+      // obra nunca é igual a outra: começa tudo desmarcado
+      setFora(new Set(d.candidatos.map((c, i) => (d.modo === "obra" || c.similaridade < PARECENCA_PADRAO ? i : -1)).filter((i) => i >= 0)));
       setSt({ s: "ok", d });
     } catch (e) {
       setSt({ s: "erro", msg: e instanceof Error ? e.message : String(e) });
@@ -56,7 +66,8 @@ export function Comparar({ descricao, unitario, excluirCnpj }: { descricao: stri
   if (st.s === "carregando")
     return (
       <p className="small muted" role="status" style={{ margin: "0.5rem 0 0" }}>
-        Procurando itens parecidos no PNCP. Pode levar até um minuto.
+        Procurando no PNCP: primeiro pelo que o item é, depois com menos palavras, depois pelo objeto da licitação, em editais e atas. Pode levar
+        até um minuto.
       </p>
     );
 
@@ -74,21 +85,43 @@ export function Comparar({ descricao, unitario, excluirCnpj }: { descricao: stri
   const meus = new Set(d.item.numeros);
   return (
     <div className="cmp">
-      <p className="small muted" style={{ margin: 0 }}>
-        Busca no PNCP por <span className="mono">{d.consulta}</span>. Desmarque o que não for o mesmo objeto: a mediana se recalcula. Números que
-        não aparecem na especificação de Resende ficam destacados.
-      </p>
-      {resumo && resumo.n > 0 && resumo.med ? (
-        <p className="verdict">
-          Mediana de {resumo.n} {resumo.n === 1 ? "item marcado" : "itens marcados"}: {brl(resumo.med, 2)}
-          {resumo.razao ? <> · aqui foi {resumo.razao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}× isso</> : null}
+      {d.modo === "obra" ? (
+        <p className="small" style={{ margin: 0 }}>
+          Isto é obra ou serviço contratado como um pacote só, então não existe preço unitário para comparar. Abaixo estão obras parecidas de
+          outros órgãos com o valor total. Obra só compara com obra de tamanho parecido: marque as que fizerem sentido olhando área, prazo e o que
+          inclui. Sem a planilha orçamentária (peça no pedido de informação abaixo), o valor sozinho não diz se teve sobrepreço.
         </p>
       ) : (
-        <p className="verdict">Nenhum item marcado como comparável.</p>
+        <p className="small muted" style={{ margin: 0 }}>
+          Desmarque o que não for a mesma coisa: a mediana se recalcula. Números que não aparecem na especificação de Resende ficam destacados.
+        </p>
       )}
+      {resumo && resumo.n > 0 && resumo.med ? (
+        <p className="verdict">
+          Mediana de {resumo.n} {resumo.n === 1 ? "marcado" : "marcados"}: {brl(resumo.med, 2)}
+          {resumo.razao ? <> · aqui foi {resumo.razao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}× isso</> : null}
+        </p>
+      ) : d.candidatos.length ? (
+        <p className="verdict">Marque os que forem comparáveis.</p>
+      ) : (
+        <p className="verdict">Nada parecido o bastante.</p>
+      )}
+      <details className="small muted">
+        <summary>
+          {d.tentativas.length} {d.tentativas.length === 1 ? "busca feita" : "buscas feitas"}
+        </summary>
+        <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem" }}>
+          {d.tentativas.map((t, i) => (
+            <li key={i}>
+              <span className="mono">{t.q}</span> em {t.tipo === "ata" ? "atas" : t.tipo === "contrato" ? "contratos" : "editais"}:{" "}
+              {t.achou < 0 ? "PNCP não respondeu" : `${t.achou} documentos novos`}
+            </li>
+          ))}
+        </ul>
+      </details>
       {d.candidatos.length === 0 ? (
         <p className="small" style={{ marginBottom: 0 }}>
-          Não achei itens parecidos. Especificações muito específicas raramente têm par exato em outro órgão.
+          Tentei todas as buscas acima e nenhum resultado chegou perto o suficiente da especificação de Resende.
         </p>
       ) : (
         <div className="cmp-grid">

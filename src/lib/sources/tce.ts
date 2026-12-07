@@ -50,6 +50,7 @@ export type TceContrato = {
   Modalidade: string | null;
   Objeto: string | null;
   DataAssinaturaContrato: string | null;
+  DataVencimentoContrato?: string | null;
   ValorContrato: number | null;
   ValorEmpenhado: number | null;
   ValorLiquidado: number | null;

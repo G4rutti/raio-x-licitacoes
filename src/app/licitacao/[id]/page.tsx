@@ -6,6 +6,9 @@ import { brl, data, pct, unidadeCurta } from "@/lib/format";
 import { pedidoLai } from "@/lib/lai";
 import { Raiox } from "@/components/Raiox";
 import { PedidoLai } from "@/components/PedidoLai";
+import { Sinais } from "@/components/Sinais";
+import { resumo } from "@/lib/risk";
+import { nomeKey } from "@/lib/licitacoes";
 
 export async function generateMetadata(props: PageProps<"/licitacao/[id]">) {
   const { id } = await props.params;
@@ -19,7 +22,28 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
   const r = await getLicitacao(id);
   if (!r) notFound();
   const { licitacao: l, lista, posicao } = r;
-  const fortes = l.sinais.filter((s) => s.peso >= 2);
+  // quantas vezes cada empresa desta disputa ganhou ou perdeu em outras licitações da prefeitura
+  const placar = new Map<string, { ganhou: number; perdeu: number }>();
+  for (const o of lista.licitacoes) {
+    if (o === l) continue;
+    for (const v of o.vencedores) {
+      const k = nomeKey(v.nome);
+      placar.set(k, { ganhou: (placar.get(k)?.ganhou ?? 0) + 1, perdeu: placar.get(k)?.perdeu ?? 0 });
+    }
+    for (const n of o.perdedores) {
+      const k = nomeKey(n);
+      placar.set(k, { ganhou: placar.get(k)?.ganhou ?? 0, perdeu: (placar.get(k)?.perdeu ?? 0) + 1 });
+    }
+  }
+  const historicoLocal = (nome: string) => {
+    const p = placar.get(nomeKey(nome));
+    if (!p || (!p.ganhou && !p.perdeu)) return "primeira vez que aparece nas licitações da prefeitura no período";
+    return [p.ganhou && `ganhou ${p.ganhou} outra${p.ganhou > 1 ? "s" : ""}`, p.perdeu && `perdeu ${p.perdeu} outra${p.perdeu > 1 ? "s" : ""}`]
+      .filter(Boolean)
+      .join(" e ");
+  };
+  const somaContratos = l.contratos.reduce((t, c) => t + (c.valor ?? 0), 0);
+  const somaPago = l.contratos.reduce((t, c) => t + (c.pago ?? 0), 0);
 
   return (
     <>
@@ -34,7 +58,7 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
               <>O município não informou ao TCE-RJ quantas empresas participaram.</>
             ) : (
               <>
-                <strong>{l.participantes === 1 ? "Uma empresa" : `${l.participantes} empresas`}</strong> participaram
+                <strong>{l.participantes === 1 ? "Uma empresa" : `${l.participantes} empresas`}</strong> {l.participantes === 1 ? "participou" : "participaram"}
                 {l.vencedores.length ? (
                   <>
                     , e venceu <strong>{l.vencedores.map((v) => v.nome).join(", ")}</strong>
@@ -45,6 +69,7 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
             )}{" "}
             É a {posicao}ª de {lista.licitacoes.length} na lista por pontos de atenção.
           </p>
+          <p className="resumo">{resumo(l)}</p>
         </div>
       </section>
 
@@ -67,27 +92,96 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
               <dt>Edital publicado</dt>
               <dd>{data(l.dataEdital)}</dd>
               <dt>Homologação</dt>
-              <dd>{data(l.dataHomologacao)}</dd>
-              <dt>Perdedores informados</dt>
-              <dd>{l.perdedoresInformados}</dd>
-              <dt>Vencedores</dt>
               <dd>
-                {l.vencedores.length === 0
-                  ? "não informados"
-                  : l.vencedores.map((v, i) => (
-                      <span key={v.nome}>
-                        {i > 0 && ", "}
-                        {v.cnpj ? <Link href={`/fornecedor/${v.cnpj}`}>{v.nome}</Link> : v.nome}
-                      </span>
-                    ))}
+                {data(l.dataHomologacao)}
+                {l.diasAteHomologar !== null ? <span className="muted"> · {l.diasAteHomologar} dias depois do edital</span> : null}
               </dd>
+              <dt>Processo</dt>
+              <dd className="mono">
+                {l.processoInterno ?? "não informado"} <span className="muted">(TCE-RJ {l.processoTce})</span>
+              </dd>
+              <dt>Comprou</dt>
+              <dd>{unidadeCurta(l.unidade)}</dd>
             </dl>
             <p className="small muted" style={{ marginTop: "1rem" }}>
               Fonte: TCE-RJ, licitações, licitantes vencedores e perdedores de {l.ano} (Deliberação TCE-RJ nº 281/2017).
             </p>
           </section>
 
-          <Raiox id={l.id} valorProcesso={l.valorHomologado ?? l.valorEstimado} />
+          <section className="section" aria-labelledby="s-disputa">
+            <h2 id="s-disputa">Quem disputou</h2>
+            {l.participantes !== null && l.participantes > l.vencedores.length + l.perdedores.length && (
+              <p className="small">
+                A prefeitura informou <strong>{l.participantes} participantes</strong> e mandou o nome de {l.vencedores.length + l.perdedores.length}. Os outros
+                só aparecem na ata da sessão.
+              </p>
+            )}
+            <ul className="disputa">
+              {l.vencedores.map((v) => (
+                <li key={v.nome}>
+                  <span className="chip hot">ganhou</span>{" "}
+                  {v.cnpj ? <Link href={`/fornecedor/${v.cnpj}`}>{v.nome}</Link> : <strong>{v.nome}</strong>}
+                  <span className="small muted"> · {historicoLocal(v.nome)}</span>
+                </li>
+              ))}
+              {l.perdedores.map((n) => (
+                <li key={n}>
+                  <span className="chip">perdeu</span> {n}
+                  <span className="small muted"> · {historicoLocal(n)}</span>
+                </li>
+              ))}
+              {l.vencedores.length + l.perdedores.length === 0 && <li className="muted">Ninguém informado ao TCE-RJ.</li>}
+            </ul>
+          </section>
+
+          <section className="section" aria-labelledby="s-contratos">
+            <h2 id="s-contratos">Contrato e pagamento</h2>
+            {l.contratos.length === 0 ? (
+              <p className="small muted">
+                Nenhum contrato ligado a este processo no TCE-RJ ainda. Em registro de preço é comum: a ata vale como teto e os contratos saem aos poucos,
+                às vezes em outro ano.
+              </p>
+            ) : (
+              <>
+                <p className="small">
+                  {l.contratos.length === 1 ? "Um contrato assinado" : `${l.contratos.length} contratos assinados`}, somando {brl(somaContratos, 2)}
+                  {l.valorHomologado ? ` (o homologado foi ${brl(l.valorHomologado, 2)})` : ""}. Já foram pagos {brl(somaPago, 2)}.
+                </p>
+                <div className="tablewrap">
+                  <table className="stack">
+                    <caption className="visually-hidden">Contratos assinados a partir desta licitação</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Contrato</th>
+                        <th scope="col">Vigência</th>
+                        <th scope="col" className="num">Valor</th>
+                        <th scope="col" className="num">Empenhado</th>
+                        <th scope="col" className="num">Pago</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {l.contratos.map((c) => (
+                        <tr key={c.numero + c.contratado}>
+                          <td>
+                            <span className="mono">{c.numero}</span> <span className="small muted">{c.contratado}</span>
+                          </td>
+                          <td data-label="Vigência" className="small">
+                            {data(c.assinatura)} a {data(c.vencimento)}
+                          </td>
+                          <td className="num" data-label="Valor">{brl(c.valor, 2)}</td>
+                          <td className="num" data-label="Empenhado">{brl(c.empenhado, 2)}</td>
+                          <td className="num" data-label="Pago">{brl(c.pago, 2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+            <p className="small muted">Fonte: TCE-RJ, contratos do município.</p>
+          </section>
+
+          <Raiox id={l.id} objeto={l.objeto} />
 
           <section className="section" aria-labelledby="s-lai">
             <h2 id="s-lai">Pedir os documentos</h2>
@@ -100,29 +194,7 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
         </div>
 
         <aside className="aside" aria-labelledby="s-sinais">
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1rem" }}>
-            <span className={`stamp${l.pontos ? "" : " zero"}`}>{l.pontos.toLocaleString("pt-BR")}</span>
-            <span className="small muted">pontos de atenção</span>
-          </div>
-          <h2 id="s-sinais" style={{ fontSize: "1.25rem" }}>
-            Sinais
-          </h2>
-          {l.sinais.length === 0 ? (
-            <p className="muted small">Nenhum sinal nos dados estruturados. O Raio-X ao lado procura mais coisa no PNCP e na Receita.</p>
-          ) : (
-            <ul className="signals">
-              {l.sinais.map((s) => (
-                <li key={s.id} className={s.peso >= 2 ? "" : "low"}>
-                  <strong>{s.titulo}</strong>
-                  <span className="small muted">{s.detalhe}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="small muted" style={{ marginTop: "1.25rem", marginBottom: 0 }}>
-            {fortes.length ? "Sinais em vermelho pesam mais na pontuação. " : ""}A pontuação soma os pesos dos sinais e cresce com o valor da
-            licitação. <Link href="/sobre">Como é calculada</Link>.
-          </p>
+          <Sinais sinais={l.sinais} pontos={l.pontos} />
         </aside>
       </div>
     </>

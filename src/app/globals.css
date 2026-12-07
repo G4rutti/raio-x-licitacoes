@@ -712,3 +712,48 @@ footer.colophon p {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* leitura em linguagem natural */
+.resumo {
+  font-family: var(--serif, inherit);
+  font-size: 1.15rem;
+  max-width: 60ch;
+  border-left: 3px solid var(--stamp);
+  padding-left: 0.9rem;
+}
+.signals .pergunta {
+  display: block;
+  margin-top: 0.35rem;
+}
+.signals .pergunta em {
+  font-style: normal;
+  font-weight: 600;
+}
+.perfil {
+  margin-top: 1rem;
+}
+.perfil h4 {
+  font-size: 0.95rem;
+  margin: 0 0 0.35rem;
+}
+.linha {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.25rem;
+}
+.disputa {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.perfil .chips {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}

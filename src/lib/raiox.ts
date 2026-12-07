@@ -5,6 +5,7 @@
 import { pncp, parseControle, pncpCompraUrl, type CompraRef, type PncpArquivo, type PncpCompra, type PncpSearchHit } from "./sources/pncp";
 import { empresa, type Empresa } from "./sources/receita";
 import { dedupeDescricao, jaccard, keywords, normalize } from "./text";
+import { analisarRamos, type Ramos } from "./ramos";
 import type { Licitacao } from "./licitacoes";
 import type { Municipio } from "./municipios";
 import type { Sinal } from "./risk";
@@ -21,9 +22,18 @@ export type ItemRaiox = {
   fornecedorCnpj: string | null;
 };
 
+export type NomeUsado = { nome: string; primeiro: string; ultimo: string; vezes: number };
+
 export type HistoricoFornecedor = {
   cnpj: string;
   nomesUsados: string[];
+  /** cada nome com que a empresa aparece nos contratos do PNCP, do mais antigo ao mais novo */
+  nomes: NomeUsado[];
+  /** palavras que mais aparecem nos objetos dos documentos dela */
+  palavras: { palavra: string; vezes: number }[];
+  /** quantas cidades/órgãos diferentes */
+  locais: number;
+  orgaos: number;
   documentos: { data: string; local: string; orgao: string; objeto: string; valor: number | null; tipo: string; link: string }[];
   total: number;
 };
@@ -33,7 +43,13 @@ export type Raiox = {
   pncpErro: string | null;
   itens: ItemRaiox[];
   arquivos: PncpArquivo[];
-  empresas: { empresa: Empresa | null; cnpj: string; historico: HistoricoFornecedor | null; erro?: string }[];
+  empresas: {
+    empresa: Empresa | null;
+    cnpj: string;
+    historico: HistoricoFornecedor | null;
+    ramos: Ramos | null;
+    erro?: string;
+  }[];
   sinaisExtras: Sinal[];
 };
 
@@ -61,13 +77,24 @@ export async function historicoFornecedor(cnpj: string): Promise<HistoricoFornec
   const tipos = ["contrato", "edital"] as const;
   const docs: HistoricoFornecedor["documentos"] = [];
   const nomes = new Set<string>();
+  const porNome = new Map<string, NomeUsado>();
   let total = 0;
   for (const t of tipos) {
     const r = await pncp.buscar(cnpj, t, 1, 50);
     total += r.total;
     for (const h of r.items as PncpSearchHit[]) {
       if (h.fornecedor_ni && h.fornecedor_ni !== cnpj && t === "contrato") continue;
-      if (h.fornecedor_nome) nomes.add(h.fornecedor_nome.replace(/\s+/g, " ").trim());
+      const dataDoc = (h.data_publicacao_pncp ?? "").slice(0, 10);
+      if (h.fornecedor_nome) {
+        const n = h.fornecedor_nome.replace(/\s+/g, " ").trim();
+        nomes.add(n);
+        const k = normalize(n).replace(/[^a-z0-9]/g, "");
+        const cur = porNome.get(k) ?? { nome: n, primeiro: dataDoc, ultimo: dataDoc, vezes: 0 };
+        cur.vezes++;
+        if (dataDoc && (!cur.primeiro || dataDoc < cur.primeiro)) cur.primeiro = dataDoc;
+        if (dataDoc > cur.ultimo) cur.ultimo = dataDoc;
+        porNome.set(k, cur);
+      }
       const ref = parseControle(h.numero_controle_pncp);
       docs.push({
         data: (h.data_publicacao_pncp ?? "").slice(0, 10),
@@ -81,7 +108,24 @@ export async function historicoFornecedor(cnpj: string): Promise<HistoricoFornec
     }
   }
   docs.sort((a, b) => b.data.localeCompare(a.data));
-  return { cnpj, nomesUsados: [...nomes], documentos: docs, total };
+  const conta = new Map<string, number>();
+  for (const d of docs) for (const w of new Set(keywords(d.objeto))) if (w.length > 3) conta.set(w, (conta.get(w) ?? 0) + 1);
+  const palavras = [...conta]
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([palavra, vezes]) => ({ palavra, vezes }));
+  const unicos = [...porNome.values()].sort((a, b) => a.primeiro.localeCompare(b.primeiro));
+  return {
+    cnpj,
+    nomesUsados: unicos.map((n) => n.nome),
+    nomes: unicos,
+    palavras,
+    locais: new Set(docs.map((d) => d.local).filter(Boolean)).size,
+    orgaos: new Set(docs.map((d) => d.orgao)).size,
+    documentos: docs,
+    total,
+  };
 }
 
 function anosDesde(iso: string | null) {
@@ -133,7 +177,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
   ].slice(0, 3);
 
   for (const cnpj of cnpjs) {
-    const item: Raiox["empresas"][number] = { cnpj, empresa: null, historico: null };
+    const item: Raiox["empresas"][number] = { cnpj, empresa: null, historico: null, ramos: null };
     try {
       item.empresa = await empresa(cnpj);
     } catch (e) {
@@ -144,6 +188,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
     } catch {
       /* histórico é complementar */
     }
+    if (item.empresa) item.ramos = analisarRamos(item.empresa, l.objeto, item.historico);
     out.empresas.push(item);
   }
 
@@ -152,38 +197,92 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
   for (const e of out.empresas) {
     const emp = e.empresa;
     if (!emp) continue;
-    const idade = anosDesde(emp.abertura);
-    const socio = anosDesde(emp.entradaSocioMaisRecente);
-    if (idade !== null && idade < 2 && valor >= 500_000)
-      out.sinaisExtras.push({ id: "empresa_nova", titulo: `Empresa aberta há ${idade.toFixed(1).replace(".", ",")} anos`, detalhe: "Empresa recente ganhando contrato grande.", peso: 2 });
-    if (socio !== null && socio < 4 && valor >= 1_000_000)
-      out.sinaisExtras.push({
-        id: "socio_recente",
-        titulo: `Sócio mais recente entrou em ${emp.entradaSocioMaisRecente?.slice(0, 4)}`,
-        detalhe: "Troca recente de sócio em empresa que ganha contrato grande. Vale ver o histórico de nomes e ramos.",
-        peso: 1,
-      });
-    if (emp.simples && valor > 4_800_000)
-      out.sinaisExtras.push({
-        id: "porte_incompativel",
-        titulo: "Optante do Simples num contrato acima de R$ 4,8 mi",
-        detalhe: "O limite de faturamento anual do Simples é R$ 4,8 mi. Registro de preço é teto, mas o porte declarado pode ter dado vantagem de pequena empresa.",
-        peso: 1.5,
-      });
-    if (emp.qtdCnaesSecundarios >= 40)
-      out.sinaisExtras.push({
-        id: "cnae_faz_tudo",
-        titulo: `${emp.qtdCnaesSecundarios} atividades secundárias na Receita`,
-        detalhe: "Cadastro que cobre quase qualquer ramo, padrão comum de empresa que disputa de tudo.",
-        peso: 0.5,
-      });
-    if (e.historico && e.historico.nomesUsados.length > 1)
-      out.sinaisExtras.push({
-        id: "nomes_diferentes",
-        titulo: `Aparece no PNCP com ${e.historico.nomesUsados.length} nomes diferentes`,
-        detalhe: e.historico.nomesUsados.join(" · "),
-        peso: 1,
-      });
+    out.sinaisExtras.push(...sinaisDaEmpresa(emp, e.historico, e.ramos, valor));
   }
   return out;
 }
+
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const ano = (iso: string | null | undefined) => iso?.slice(0, 4) ?? "?";
+const anos = (x: number) => x.toFixed(1).replace(".", ",").replace(",0", "");
+
+export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, ramos: Ramos | null, valor: number): Sinal[] {
+  const out: Sinal[] = [];
+  const nome = emp.nomeFantasia || emp.razaoSocial;
+  const idade = anosDesde(emp.abertura);
+  const socio = anosDesde(emp.entradaSocioMaisRecente);
+
+  if (idade !== null && idade < 2 && valor >= 500_000)
+    out.push({
+      id: "empresa_nova",
+      titulo: `Empresa com ${anos(idade)} ano${idade >= 1.5 ? "s" : ""} de vida`,
+      detalhe: `${nome} foi aberta em ${emp.abertura?.split("-").reverse().join("/")} e já leva uma licitação de ${brl(valor)}. Empresa nova costuma ter dificuldade para provar que já fez serviço desse tamanho.`,
+      pergunta: "Quais atestados de capacidade técnica a empresa apresentou, e de quem?",
+      peso: 2,
+    });
+
+  if (socio !== null && socio < 4 && valor >= 1_000_000) {
+    const entradas = emp.entradasSocios.map(ano);
+    out.push({
+      id: "socio_recente",
+      titulo: `Sócio novo desde ${ano(emp.entradaSocioMaisRecente)}`,
+      detalhe:
+        `A empresa existe desde ${ano(emp.abertura)}, mas ${emp.qtdSocios === 1 ? "o único sócio atual entrou" : "um dos sócios atuais entrou"} em ${ano(emp.entradaSocioMaisRecente)}` +
+        (emp.qtdSocios > 1 ? ` (entradas: ${entradas.join(", ")})` : "") +
+        `. Troca de dono pouco antes de ganhar contrato grande é comum em empresa comprada pronta para disputar licitação.` +
+        (hist && hist.nomes.length > 1 ? " E ela também mudou de nome, veja abaixo." : ""),
+      pergunta: "Quem eram os sócios antes da troca, e eles têm outras empresas que disputam com a prefeitura?",
+      peso: 1,
+    });
+  }
+
+  if (emp.simples && valor > 4_800_000)
+    out.push({
+      id: "porte_incompativel",
+      titulo: "Pequena empresa num contrato gigante",
+      detalhe: `${nome} declara ser optante do Simples, cujo teto é faturar R$ 4,8 mi por ano, e ganhou ${brl(valor)}. Se fatura isso, deveria ter saído do Simples. Se não fatura, como vai dar conta?`,
+      pergunta: "A empresa usou o benefício de microempresa na disputa? Qual o faturamento declarado no balanço?",
+      peso: 1.5,
+    });
+
+  if (ramos && !ramos.batemComObjeto.length && ramos.total > 0)
+    out.push({
+      id: "ramo_nao_bate",
+      titulo: "O CNPJ não cita o que ela vendeu",
+      detalhe: `Nenhuma das ${ramos.total} atividades registradas na Receita usa as palavras do objeto desta licitação. A principal é “${emp.cnaePrincipal?.toLowerCase()}”: veja se isso cobre o serviço ou se é forçar a barra.`,
+      pergunta: "A empresa tinha atividade compatível no CNPJ na data da proposta? O edital exigia isso?",
+      peso: 1,
+    });
+
+  if (ramos && ramos.setores.length >= 7)
+    out.push({
+      id: "faz_tudo",
+      titulo: `Registrada em ${ramos.setores.length} ramos diferentes`,
+      detalhe: `O CNPJ cobre ${ramos.setores
+        .slice(0, 5)
+        .map((x) => x.setor.toLowerCase())
+        .join(", ")} e mais. Cadastro que serve para quase tudo é a cara de empresa montada para ganhar licitação de qualquer coisa, sem ser do ramo.`,
+      peso: 1,
+    });
+
+  if (hist && hist.nomes.length > 1) {
+    const linha = hist.nomes.map((n) => `${n.nome} (${ano(n.primeiro)}${ano(n.ultimo) !== ano(n.primeiro) ? `–${ano(n.ultimo)}` : ""})`).join(", depois ");
+    out.push({
+      id: "nomes_diferentes",
+      titulo: `Mesmo CNPJ, ${hist.nomes.length} nomes`,
+      detalhe: `Nos contratos do PNCP ela aparece como ${linha}. Trocar de nome não é crime, mas junto com troca de sócio e de ramo vira outra empresa com o mesmo CNPJ e o histórico antigo.`,
+      pergunta: "Os atestados apresentados são de serviços feitos com o nome e os sócios atuais?",
+      peso: 1,
+    });
+  }
+
+  if (ramos?.foraDoRamoNoHistorico)
+    out.push({
+      id: "historico_espalhado",
+      titulo: "Vende de tudo para outros órgãos",
+      detalhe: `Nos documentos dela no PNCP aparecem ${ramos.foraDoRamoNoHistorico}. Fornecedor que vende coisas sem relação entre si costuma ser intermediário, não quem faz o serviço.`,
+      peso: 0.5,
+    });
+  return out;
+}
+
