@@ -7,7 +7,7 @@ import { pedidoLai } from "@/lib/lai";
 import { Raiox } from "@/components/Raiox";
 import { PedidoLai } from "@/components/PedidoLai";
 import { Sinais } from "@/components/Sinais";
-import { resumo } from "@/lib/risk";
+import { fatorValor, resumo, valorDosPontos } from "@/lib/risk";
 import { nomeKey } from "@/lib/licitacoes";
 
 export async function generateMetadata(props: PageProps<"/licitacao/[id]">) {
@@ -69,7 +69,16 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
             )}{" "}
             É a {posicao}ª de {lista.licitacoes.length} na lista por pontos de atenção.
           </p>
-          <p className="resumo">{resumo(l)}</p>
+          <p className="resumo">
+            {l.natureza === "receita"
+              ? "Aqui a prefeitura recebe dinheiro, em vez de pagar: é venda da folha de pagamento a um banco, concessão ou leilão. Os sinais de compra não se aplicam."
+              : resumo(l)}
+          </p>
+          {l.inconsistencia && (
+            <div className="state" role="note" style={{ marginTop: "1rem", maxWidth: "70ch" }}>
+              <strong>Os valores não fecham.</strong> {l.inconsistencia}
+            </div>
+          )}
         </div>
       </section>
 
@@ -194,7 +203,7 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
         </div>
 
         <aside className="aside" aria-labelledby="s-sinais">
-          <Sinais sinais={l.sinais} pontos={l.pontos} valor={l.valorEstimado} />
+          <Sinais sinais={l.sinais} pontos={l.pontos} valor={valorDosPontos(l)} />
         </aside>
       </div>
     </>

@@ -40,10 +40,28 @@ export function Sinais({ sinais, pontos, valor }: { sinais: Sinal[]; pontos: num
         <span className="small muted">pontos de atenção nos dados do TCE-RJ</span>
       </div>
       {sinais.length > 0 && (
-        <p className="small muted" style={{ marginTop: "-0.5rem" }}>
-          Soma dos pesos {sinais.reduce((t, x) => t + x.peso, 0).toLocaleString("pt-BR")} × {fatorValor(valor).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}{" "}
-          pelo valor da licitação.
-        </p>
+        <details className="small conta">
+          <summary>Como chegar nesse número</summary>
+          <ol>
+            <li>
+              Soma os pesos dos sinais: {sinais.map((x) => x.peso.toLocaleString("pt-BR")).join(" + ")} ={" "}
+              <strong>{sinais.reduce((t, x) => t + x.peso, 0).toLocaleString("pt-BR")}</strong>.
+            </li>
+            <li>
+              Divide o valor por R$ 10 mil: {(valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })} ÷
+              10.000 = {Math.max((valor ?? 0) / 10_000, 1).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}.
+            </li>
+            <li>
+              Tira o log na base 10 e soma 1: 1 + log₁₀({Math.max((valor ?? 0) / 10_000, 1).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}) ={" "}
+              <strong>{fatorValor(valor).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</strong>. É o fator do valor: cada zero a mais no
+              valor soma 1.
+            </li>
+            <li>
+              Multiplica: {sinais.reduce((t, x) => t + x.peso, 0).toLocaleString("pt-BR")} ×{" "}
+              {fatorValor(valor).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} = <strong>{pontos.toLocaleString("pt-BR")} pontos</strong>.
+            </li>
+          </ol>
+        </details>
       )}
       {extras && extras.length > 0 && (
         <p className="small" style={{ marginTop: "-0.5rem" }}>

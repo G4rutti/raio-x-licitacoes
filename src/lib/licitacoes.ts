@@ -47,6 +47,10 @@ export type Licitacao = {
   contratos: ContratoLigado[];
   /** dias entre a publicação do edital e a homologação */
   diasAteHomologar: number | null;
+  /** "receita" quando a prefeitura recebe dinheiro (folha de pagamento vendida a banco, concessão, leilão) */
+  natureza: "despesa" | "receita";
+  /** valores que não fecham entre si, provável erro de cadastro no TCE-RJ */
+  inconsistencia: string | null;
   sinais: Sinal[];
   pontos: number;
 };
@@ -188,13 +192,35 @@ export async function listarLicitacoes(m: Municipio, anos: number[]): Promise<Li
         contratos,
         diasAteHomologar: Number.isFinite(dEd) && Number.isFinite(dHom) && dHom >= dEd ? Math.round((dHom - dEd) / 86_400_000) : null,
       };
-      out.push({ ...base, sinais: [], pontos: 0 });
+      out.push({ ...base, natureza: natureza(base.objeto, l.Tipo), inconsistencia: inconsistencia(base), sinais: [], pontos: 0 });
     }
   }
 
   avaliar(out);
   out.sort((a, b) => b.pontos - a.pontos || (b.valorEstimado ?? 0) - (a.valorEstimado ?? 0));
   return { municipio: m, anos, licitacoes: out, geradoEm: new Date().toISOString(), avisos };
+}
+
+/** Contratos em que o dinheiro entra: venda da folha a banco, concessão, leilão, alienação. */
+function natureza(objeto: string, tipo: string | null): "despesa" | "receita" {
+  const o = objeto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/instituicao financeira|folha de pagamento|processamento d[ae] folha|centralizacao (e processamento|banc)|credito[s]? d[ae] folha/.test(o)) return "receita";
+  if (/\b(leilao|alienacao|concessao (de|do) (direito|uso)|permissao de uso|cessao onerosa)\b/.test(o)) return "receita";
+  if (/maior oferta|maior lance/i.test(tipo ?? "")) return "receita";
+  return "despesa";
+}
+
+const brlTxt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Licitação e contrato com valores centenas de vezes diferentes: quase sempre vírgula no lugar errado no cadastro. */
+function inconsistencia(l: { valorHomologado: number | null; valorEstimado: number | null; contratos: ContratoLigado[] }): string | null {
+  const lic = l.valorHomologado ?? l.valorEstimado;
+  const contr = l.contratos.reduce((t, c) => t + (c.valor ?? 0), 0);
+  if (!lic || !contr) return null;
+  const r = lic / contr;
+  if (r < 200 && r > 1 / 200) return null;
+  const vezes = Math.round(r >= 1 ? r : 1 / r);
+  return `A licitação foi informada ao TCE-RJ com ${brlTxt(lic)} e o contrato com ${brlTxt(contr)}, uma diferença de ${vezes.toLocaleString("pt-BR")} vezes. Quase sempre é vírgula no lugar errado no cadastro. Até isso ser corrigido, os pontos usam o menor dos dois valores e a licitação fica fora do painel.`;
 }
 
 export function nomeKey(nome: string) {

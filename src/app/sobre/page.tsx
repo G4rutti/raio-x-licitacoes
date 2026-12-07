@@ -80,6 +80,26 @@ export default function Sobre() {
             Cada sinal tem um peso. A soma dos pesos é multiplicada por um fator que cresce com o valor: 1 para R$ 10 mil, 2 para R$ 100 mil, 3
             para R$ 1 milhão, 4 para R$ 10 milhões. Assim, o mesmo sinal pesa mais onde há mais dinheiro.
           </p>
+          <div className="state" style={{ margin: "1rem 0 1.5rem" }}>
+            <p style={{ marginTop: 0 }}>
+              <strong>A conta:</strong> <span className="mono">pontos = (soma dos pesos) × (1 + log₁₀(valor ÷ 10.000))</span>
+            </p>
+            <p className="small" style={{ marginBottom: "0.5rem" }}>
+              O valor é o estimado. Abaixo de R$ 10 mil o fator fica em 1. Exemplo: uma licitação de R$ 2,5 milhões em que só uma empresa
+              participou (peso 3) e tudo foi num lote só (peso 1):
+            </p>
+            <ol className="small" style={{ margin: 0, paddingLeft: "1.2rem" }}>
+              <li>soma dos pesos: 3 + 1 = 4;</li>
+              <li>valor ÷ 10.000: 2.500.000 ÷ 10.000 = 250;</li>
+              <li>fator: 1 + log₁₀(250) = 1 + 2,40 = 3,40 (log₁₀ é “quantos zeros”: log₁₀(100) = 2, log₁₀(1.000) = 3);</li>
+              <li>pontos: 4 × 3,40 = 13,6.</li>
+            </ol>
+            <p className="small" style={{ marginBottom: 0 }}>
+              Na página de cada licitação, o quadro “O que chama atenção” tem a mesma conta com os números do caso. Contratos em que a prefeitura
+              recebe dinheiro (venda da folha a banco, concessão, leilão) ficam com zero, porque os sinais de compra não se aplicam. Quando
+              licitação e contrato têm valores centenas de vezes diferentes, a conta usa o menor deles até o cadastro ser corrigido.
+            </p>
+          </div>
           <div className="tablewrap">
             <table>
               <thead>

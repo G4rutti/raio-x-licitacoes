@@ -36,7 +36,9 @@ function agrupar(ls: Licitacao[], porEmpresa: boolean): Linha[] {
 export default async function Painel() {
   await connection();
   const lista = await getLista();
-  const ls = lista.licitacoes.filter((l) => l.vencedores.length > 0);
+  // fora: contratos em que a prefeitura recebe dinheiro e valores com erro de cadastro
+  const ls = lista.licitacoes.filter((l) => l.vencedores.length > 0 && l.natureza === "despesa" && !l.inconsistencia);
+  const fora = lista.licitacoes.filter((l) => l.vencedores.length > 0 && (l.natureza === "receita" || l.inconsistencia));
   const total = ls.reduce((t, l) => t + valorDe(l), 0);
   const sozinhas = ls.filter((l) => l.participantes === 1);
   const totalSozinha = sozinhas.reduce((t, l) => t + valorDe(l), 0);
@@ -62,6 +64,13 @@ export default async function Painel() {
           <p className="small muted">
             Valores homologados (ou estimados, quando o homologado não foi informado). Quando a licitação teve vários vencedores, o valor foi dividido
             por igual entre eles, então os totais por empresa são aproximados.
+            {fora.length > 0 && (
+              <>
+                {" "}
+                Ficaram de fora {fora.length} {fora.length === 1 ? "licitação" : "licitações"} em que a prefeitura recebe dinheiro (como a venda da
+                folha de pagamento a um banco) ou com valores que não fecham entre licitação e contrato.
+              </>
+            )}
           </p>
         </div>
       </section>

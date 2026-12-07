@@ -27,6 +27,13 @@ const chave = (n: string) =>
 const curto = (n: string) => n.replace(/\s+(LTDA|EIRELI|EPP|ME|S\/?A)\.?$/i, "").trim();
 const rotulo = (l: Licitacao) => l.edital ?? `processo ${l.processoInterno ?? l.processoTce}`;
 
+/** Valor usado no fator: o estimado, ou o menor valor informado quando os números não fecham. */
+export function valorDosPontos(l: Licitacao): number | null {
+  if (!l.inconsistencia) return l.valorEstimado;
+  const contr = l.contratos.reduce((t, c) => t + (c.valor ?? 0), 0);
+  return Math.min(...[l.valorEstimado, l.valorHomologado, contr].filter((v): v is number => !!v));
+}
+
 /** Valor pesa: um sinal num processo de R$ 10 mi importa mais que num de R$ 10 mil. */
 export function fatorValor(v: number | null) {
   return 1 + Math.log10(Math.max(v ?? 0, 10_000) / 10_000);
@@ -85,6 +92,12 @@ export function avaliar(lista: Licitacao[]) {
   const ix = indexar(lista);
 
   for (const l of lista) {
+    if (l.natureza === "receita") {
+      // aqui a prefeitura recebe dinheiro: os sinais de compra não se aplicam
+      l.sinais = [];
+      l.pontos = 0;
+      continue;
+    }
     const s: Sinal[] = [];
     const p = l.participantes;
     const venc = l.vencedores.map((v) => curto(v.nome)).join(" e ");
@@ -249,7 +262,7 @@ export function avaliar(lista: Licitacao[]) {
 
     l.sinais = s.sort((a, b) => b.peso - a.peso);
     const soma = s.reduce((t, x) => t + x.peso, 0);
-    l.pontos = Math.round(soma * fatorValor(l.valorEstimado) * 10) / 10;
+    l.pontos = Math.round(soma * fatorValor(valorDosPontos(l)) * 10) / 10;
   }
 }
 
