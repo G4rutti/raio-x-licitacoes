@@ -324,6 +324,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
         )
       : null;
     const ponto = porEndereco ?? (await geocodificarEmCascata(consultasDoLugar(lugar, m.nome), conferePalavras(lugar)));
+    if (ponto && ponto.precisao === "endereco" && end?.numero && !ponto.nome.startsWith(end.numero)) ponto.precisao = "rua";
     if (ponto) {
       const fotos = await fotosPerto(ponto, 300).catch(() => [] as Foto[]);
       out.local = { texto: lugar, ponto, links: linksDoPonto(ponto), fotos };
@@ -533,13 +534,6 @@ export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, 
     });
   }
 
-  if (ramos?.foraDoRamoNoHistorico)
-    out.push({
-      id: "historico_espalhado",
-      titulo: "Vende de tudo para outros órgãos",
-      detalhe: `Nos documentos dela no PNCP aparecem ${ramos.foraDoRamoNoHistorico}. Fornecedor que vende coisas sem relação entre si costuma ser intermediário, não quem faz o serviço.`,
-      peso: 0.5,
-    });
   return out;
 }
 

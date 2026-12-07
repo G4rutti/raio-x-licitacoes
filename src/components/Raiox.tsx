@@ -391,7 +391,8 @@ export function Raiox({ id, objeto }: { id: string; objeto: string }) {
         <section className="section" aria-labelledby="s-local">
           <h2 id="s-local">Onde é</h2>
           <p className="small">
-            O objeto cita <strong>{d.local.texto.toLowerCase()}</strong>. No mapa: {d.local.ponto.nome.split(",").slice(0, 3).join(",")}.
+            O objeto cita <strong>{d.local.texto.toLowerCase()}</strong>. No mapa: {d.local.ponto.nome.split(",").slice(0, 3).join(",")}
+            {d.local.ponto.precisao === "rua" ? " (o mapa achou a rua, não o número)" : ""}.
           </p>
           <div className="mapa">
             <iframe title={`Mapa: ${d.local.texto}`} src={d.local.links.embed} loading="lazy" referrerPolicy="no-referrer" />
