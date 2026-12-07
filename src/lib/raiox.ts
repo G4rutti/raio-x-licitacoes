@@ -463,7 +463,7 @@ export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, 
     out.push({
       id: "sede_residencial",
       titulo: "Sede em endereço residencial",
-      detalhe: `O complemento do endereço na Receita é “${emp.complemento}”. Pode ser só um escritório em casa, mas vale olhar a fachada no mapa abaixo.`,
+      detalhe: `O complemento do endereço na Receita é “${emp.complemento}”. Pode ser só um escritório em casa: abra o Street View da sede e olhe a fachada.`,
       peso: 0.5,
     });
 
@@ -499,7 +499,7 @@ export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, 
         `A empresa existe desde ${ano(emp.abertura)}, mas ${emp.qtdSocios === 1 ? "o único sócio atual entrou" : "um dos sócios atuais entrou"} em ${ano(emp.entradaSocioMaisRecente)}` +
         (emp.qtdSocios > 1 ? ` (entradas: ${entradas.join(", ")})` : "") +
         `. Troca de dono pouco antes de ganhar contrato grande é comum em empresa comprada pronta para disputar licitação.` +
-        (hist && hist.nomes.length > 1 ? " E ela também mudou de nome, veja abaixo." : ""),
+        (hist && hist.nomes.length > 1 ? " Ela também mudou de nome no período." : ""),
       pergunta: "Quem eram os sócios antes da troca, e eles têm outras empresas que disputam com a prefeitura?",
       peso: 1,
     });
@@ -539,7 +539,7 @@ export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, 
     out.push({
       id: "nomes_diferentes",
       titulo: `Mesmo CNPJ, ${hist.nomes.length} nomes`,
-      detalhe: `Nos contratos do PNCP ela aparece como ${linha}. Trocar de nome não é crime, mas junto com troca de sócio e de ramo vira outra empresa com o mesmo CNPJ e o histórico antigo.`,
+      detalhe: `Nos contratos do PNCP ela aparece como ${linha}. Trocar de nome é permitido. Somado a troca de sócio e de ramo, porém, o CNPJ passa a carregar o histórico de outra empresa.`,
       pergunta: "Os atestados apresentados são de serviços feitos com o nome e os sócios atuais?",
       peso: 1,
     });

@@ -107,7 +107,7 @@ export function avaliar(lista: Licitacao[]) {
     if (p === 1)
       s.push({
         id: "participante_unico",
-        titulo: "Ninguém disputou",
+        titulo: "Uma empresa só na disputa",
         detalhe: `Só ${venc || "uma empresa"} apareceu${est ? ` para uma compra estimada em ${brl(est)}` : ""}. Sem concorrente, o preço fica onde a empresa quiser, desde que caiba na estimativa.`,
         pergunta: "Por que outras empresas não participaram? O edital teve exigência que afastou concorrente, ou foi pouco divulgado?",
         peso: 3,
@@ -137,7 +137,7 @@ export function avaliar(lista: Licitacao[]) {
       s.push({
         id: "estimativa_inflada",
         titulo: `Sozinha, a empresa baixou ${pct(l.desconto)}`,
-        detalhe: `Ninguém disputou e mesmo assim o preço saiu de ${brl(est)} para ${brl(hom)}. Sem concorrente ninguém baixa tanto à toa. Ou a estimativa estava inflada em uns ${brl(est - hom)}, e aí outras compras feitas com a mesma pesquisa de preço podem ter pago caro, ou o preço ficou baixo demais para entregar e a diferença volta depois em aditivo.`,
+        detalhe: `Nenhuma outra empresa entrou e mesmo assim o preço saiu de ${brl(est)} para ${brl(hom)}. Sem concorrente ninguém baixa tanto à toa. Ou a estimativa estava inflada em uns ${brl(est - hom)}, e aí outras compras feitas com a mesma pesquisa de preço podem ter pago caro, ou o preço ficou baixo demais para entregar e a diferença volta depois em aditivo.`,
         pergunta: "Quais orçamentos formaram o valor estimado, e de quais empresas? O contrato já teve aditivo de valor?",
         peso: 1.5,
       });

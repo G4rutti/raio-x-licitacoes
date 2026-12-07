@@ -2,27 +2,28 @@
 
 import { useEffect, useState } from "react";
 
+/** Texto fixo e aria-pressed: o leitor de tela lê o mesmo que está escrito, e o estado vem do "pressionado". */
 export function ThemeToggle() {
-  const [tema, setTema] = useState<"light" | "dark" | null>(null);
+  const [escuro, setEscuro] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setTema(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    setEscuro(document.documentElement.dataset.theme === "dark");
   }, []);
 
   function trocar() {
-    const novo = tema === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = novo;
+    const novo = !escuro;
+    document.documentElement.dataset.theme = novo ? "dark" : "light";
     try {
-      localStorage.setItem("tema", novo);
+      localStorage.setItem("tema", novo ? "dark" : "light");
     } catch {
       /* sem storage, vale só nesta visita */
     }
-    setTema(novo);
+    setEscuro(novo);
   }
 
   return (
-    <button type="button" onClick={trocar} aria-pressed={tema === "dark"} aria-label="Tema escuro">
-      {tema === "dark" ? "Tema claro" : "Tema escuro"}
+    <button type="button" onClick={trocar} aria-pressed={!!escuro}>
+      Tema escuro
     </button>
   );
 }

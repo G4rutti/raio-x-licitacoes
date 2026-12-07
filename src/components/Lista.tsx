@@ -8,7 +8,6 @@ export type LinhaLista = {
   id: string;
   ano: number;
   unidade: string;
-  modalidade: string;
   edital: string | null;
   objeto: string;
   valor: number | null;
@@ -17,6 +16,8 @@ export type LinhaLista = {
   vencedor: string | null;
   maisVencedores: number;
   sinais: { t: string; forte: boolean }[];
+  /** tem algum sinal forte (a lista de sinais vem cortada em 3) */
+  forte: boolean;
   pontos: number;
   data: string | null;
 };
@@ -45,7 +46,7 @@ export function Lista({ linhas }: { linhas: LinhaLista[] }) {
       (l) =>
         (!orgao || l.unidade === orgao) &&
         (!ano || String(l.ano) === ano) &&
-        (!soSinais || l.sinais.some((s) => s.forte)) &&
+        (!soSinais || l.forte) &&
         (!t || semAcento(`${l.objeto} ${l.vencedor ?? ""} ${l.edital ?? ""}`).includes(t)),
     );
     const by = {
@@ -133,7 +134,7 @@ export function Lista({ linhas }: { linhas: LinhaLista[] }) {
         <>
           <div className="row-head" aria-hidden="true">
             <span>Pontos</span>
-            <span>Licitação</span>
+            <span>Licitação e vencedor</span>
             <span>Valor</span>
             <span>Concorrentes</span>
           </div>

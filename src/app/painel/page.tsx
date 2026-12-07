@@ -50,12 +50,13 @@ export default async function Painel() {
   return (
     <>
       <section className="lede">
-        <div className="wrap">
+        <div className="wrap materia-topo">
+          <div>
           <div className="kicker">
             <Link href="/">Todas as licitações</Link> / Painel {lista.anos.join(" e ")}
           </div>
-          <h1 style={{ maxWidth: "22ch" }}>
-            {brlCurto(totalSozinha)} em compras que ninguém disputou
+          <h1 className="titulo-materia">
+            {brlCurto(totalSozinha)} em compras com uma empresa só na disputa
           </h1>
           <p>
             De {brlCurto(total)} em licitações de Resende com vencedor informado ao TCE-RJ em {lista.anos.join(" e ")},{" "}
@@ -73,6 +74,21 @@ export default async function Painel() {
               </>
             )}
           </p>
+          </div>
+          <dl className="ficha-rapida" aria-label="Números do painel">
+            <div>
+              <dt>[ do valor sem disputa ]</dt>
+              <dd className="grande">{pct(total ? totalSozinha / total : 0, 0)}</dd>
+            </div>
+            <div>
+              <dt>[ fica com as 10 maiores empresas ]</dt>
+              <dd>{pct(total ? top10 / total : 0, 0)}</dd>
+            </div>
+            <div>
+              <dt>[ empresas diferentes que venceram ]</dt>
+              <dd>{empresas.length.toLocaleString("pt-BR")}</dd>
+            </div>
+          </dl>
         </div>
       </section>
 

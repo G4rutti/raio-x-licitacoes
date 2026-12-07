@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import "@fontsource-variable/newsreader";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource/unifrakturmaguntia/400.css";
+import "@fontsource/old-standard-tt/400.css";
+import "@fontsource/old-standard-tt/400-italic.css";
+import "@fontsource/old-standard-tt/700.css";
+import "@fontsource-variable/libre-franklin";
+import "@fontsource/courier-prime/400.css";
+import "@fontsource/courier-prime/700.css";
 import "./globals.css";
-import { Nav } from "@/components/Nav";
+import { Masthead } from "@/components/Masthead";
 
 export const metadata: Metadata = {
   title: "Raio-X das licitações de Resende",
@@ -33,21 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip" href="#conteudo">
           Pular para o conteúdo
         </a>
-        <header className="masthead">
-          <div className="wrap">
-            <div className="folio">
-              <span>Resende, RJ · licitações de {new Date().getFullYear() - 1} e {new Date().getFullYear()}</span>
-              <span>TCE-RJ · PNCP · Receita Federal · consultados ao vivo</span>
-            </div>
-            <div className="nameplate">
-              <Link href="/" className="brand">
-                Raio<span>-</span>X
-                <small>O que a prefeitura de Resende compra, de quem e como</small>
-              </Link>
-              <Nav />
-            </div>
-          </div>
-        </header>
+        <Masthead />
         <main id="conteudo">{children}</main>
         <footer className="colophon">
           <div className="wrap">

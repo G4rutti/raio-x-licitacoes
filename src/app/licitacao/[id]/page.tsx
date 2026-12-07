@@ -7,13 +7,16 @@ import { pedidoLai } from "@/lib/lai";
 import { Raiox } from "@/components/Raiox";
 import { PedidoLai } from "@/components/PedidoLai";
 import { Sinais } from "@/components/Sinais";
-import { fatorValor, resumo, valorDosPontos } from "@/lib/risk";
+import { resumo, valorDosPontos } from "@/lib/risk";
+import { manchete } from "@/lib/manchete";
 import { nomeKey } from "@/lib/licitacoes";
 
 export async function generateMetadata(props: PageProps<"/licitacao/[id]">) {
   const { id } = await props.params;
-  const r = await getLicitacao(id).catch(() => null);
-  return { title: r ? `${r.licitacao.edital ?? "Licitação"} · Raio-X Resende` : "Licitação · Raio-X Resende" };
+  const r = await getLicitacao(id).catch(() => undefined);
+  // licitação que não existe: 404 de verdade (metadados resolvem antes do streaming para buscadores)
+  if (r === null) notFound();
+  return { title: r ? `${manchete(r.licitacao)} · Raio-X` : "Licitação · Raio-X" };
 }
 
 export default async function Page(props: PageProps<"/licitacao/[id]">) {
@@ -48,12 +51,15 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
   return (
     <>
       <section className="lede">
-        <div className="wrap">
+        <div className="wrap materia-topo">
+          <div>
           <div className="kicker">
             <Link href="/">Todas as licitações</Link> / <span className="mono">{l.edital ?? l.processoTce}</span> · {unidadeCurta(l.unidade)}
           </div>
-          <h1 className="titulo-objeto">{objetoTitulo(l.objeto)}</h1>
-          <p>
+          <h1 className="titulo-materia">{manchete(l)}</h1>
+          <p className="dek">{objetoTitulo(l.objeto)}</p>
+          <p className="byline">Por Raio-X, com dados do TCE-RJ, do PNCP e da Receita</p>
+          <p className="abertura">
             {l.participantes === null ? (
               <>O município não informou ao TCE-RJ quantas empresas participaram.</>
             ) : (
@@ -79,6 +85,28 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
               <strong>Os valores não fecham.</strong> {l.inconsistencia}
             </div>
           )}
+          </div>
+          <dl className="ficha-rapida" aria-label="Ficha rápida">
+            <div>
+              <dt>[ valor ]</dt>
+              <dd className="grande">{brl(l.valorHomologado ?? l.valorEstimado)}</dd>
+              <dd className="small muted">{l.valorHomologado !== null ? "homologado" : "estimado"}</dd>
+            </div>
+            <div>
+              <dt>[ desconto ]</dt>
+              <dd>{l.desconto === null ? "não informado" : pct(l.desconto, 1)}</dd>
+            </div>
+            <div>
+              <dt>[ na disputa ]</dt>
+              <dd>{l.participantes === null ? "não informado" : `${l.participantes} ${l.participantes === 1 ? "empresa" : "empresas"}`}</dd>
+            </div>
+            <div>
+              <dt>[ pontos ]</dt>
+              <dd>
+                <span className={`stamp${l.pontos ? "" : " zero"}`}>{l.pontos.toLocaleString("pt-BR")}</span>
+              </dd>
+            </div>
+          </dl>
         </div>
       </section>
 

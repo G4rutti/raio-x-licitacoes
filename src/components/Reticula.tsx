@@ -8,7 +8,7 @@ type Ponto = { valor: number; sozinha: boolean };
 
 const raio = (v: number) => {
   const t = Math.min(1, Math.max(0, (Math.log10(Math.max(v, 1)) - 3) / 5));
-  return 1.1 + t * 3.6;
+  return 1.9 + t * 2.9;
 };
 
 export function Reticula({ pontos, colunas = 32, rotulo }: { pontos: Ponto[]; colunas?: number; rotulo: string }) {
@@ -24,9 +24,9 @@ export function Reticula({ pontos, colunas = 32, rotulo }: { pontos: Ponto[]; co
         {ordenados.map((p, i) => (
           <circle
             key={i}
-            cx={(i % colunas) * passo + passo / 2}
-            cy={Math.floor(i / colunas) * passo + passo / 2}
-            r={raio(p.valor)}
+            cx={Math.round(((i % colunas) * passo + passo / 2) * 10) / 10}
+            cy={Math.round((Math.floor(i / colunas) * passo + passo / 2) * 10) / 10}
+            r={Math.round(raio(p.valor) * 10) / 10}
             className={p.sozinha ? "on" : "off"}
           />
         ))}
