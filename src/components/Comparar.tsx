@@ -31,22 +31,28 @@ export function Comparar({ descricao, unitario, quantidade, unidade, contexto, e
 
   async function rodar() {
     setSt({ s: "carregando" });
-    try {
-      const r = await fetch("/api/comparar", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ descricao, unitario, quantidade, unidade, contexto, excluirCnpj }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
-      const d = j as Comparacao;
-      // começa desmarcando os candidatos menos parecidos; quem lê ajusta
-      // obra nunca é igual a outra: começa tudo desmarcado
-      setFora(new Set(d.candidatos.map((c, i) => (d.modo === "obra" || c.similaridade < PARECENCA_PADRAO ? i : -1)).filter((i) => i >= 0)));
-      setSt({ s: "ok", d });
-    } catch (e) {
-      setSt({ s: "erro", msg: e instanceof Error ? e.message : String(e) });
+    let msg = "";
+    // o PNCP falha de vez em quando: uma segunda tentativa sozinha resolve quase sempre
+    for (let n = 1; n <= 2; n++) {
+      try {
+        const r = await fetch("/api/comparar", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ descricao, unitario, quantidade, unidade, contexto, excluirCnpj }),
+        });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
+        const d = j as Comparacao;
+        // obra nunca é igual a outra: começa tudo desmarcado
+        setFora(new Set(d.candidatos.map((c, i) => (d.modo === "obra" || c.similaridade < PARECENCA_PADRAO ? i : -1)).filter((i) => i >= 0)));
+        setSt({ s: "ok", d });
+        return;
+      } catch (e) {
+        msg = e instanceof Error ? e.message : String(e);
+        if (n === 1) await new Promise((r) => setTimeout(r, 3000));
+      }
     }
+    setSt({ s: "erro", msg });
   }
 
   const resumo = useMemo(() => {

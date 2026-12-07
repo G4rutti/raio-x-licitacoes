@@ -51,6 +51,8 @@ export type Raiox = {
     erro?: string;
   }[];
   sinaisExtras: Sinal[];
+  /** alguma fonte falhou no caminho: vale tentar de novo, e o resultado não vai para o cache */
+  falhaTemporaria: boolean;
 };
 
 /** Procura a compra no PNCP usando o código do processo (RSD-...) ou as palavras do objeto. */
@@ -134,7 +136,7 @@ function anosDesde(iso: string | null) {
 }
 
 export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
-  const out: Raiox = { pncp: null, pncpErro: null, itens: [], arquivos: [], empresas: [], sinaisExtras: [] };
+  const out: Raiox = { pncp: null, pncpErro: null, itens: [], arquivos: [], empresas: [], sinaisExtras: [], falhaTemporaria: false };
 
   try {
     const ref = await resolverPncp(l, m);
@@ -169,6 +171,7 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
     }
   } catch (e) {
     out.pncpErro = e instanceof Error ? e.message : "Falha ao consultar o PNCP.";
+    out.falhaTemporaria = true;
   }
 
   // CNPJs: os do PNCP (por item) têm prioridade; senão os do TCE-RJ (contratos)
@@ -182,11 +185,13 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
       item.empresa = await empresa(cnpj);
     } catch (e) {
       item.erro = e instanceof Error ? e.message : "Receita indisponível";
+      out.falhaTemporaria = true;
     }
     try {
       item.historico = await historicoFornecedor(cnpj);
     } catch {
-      /* histórico é complementar */
+      // histórico é complementar, mas sem ele os sinais de nome ficam de fora
+      out.falhaTemporaria = true;
     }
     if (item.empresa) item.ramos = analisarRamos(item.empresa, l.objeto, item.historico);
     out.empresas.push(item);

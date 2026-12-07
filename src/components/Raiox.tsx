@@ -7,31 +7,43 @@ import { brl, cnpjFmt, data } from "@/lib/format";
 import { Comparar } from "./Comparar";
 import { EVENTO_SINAIS } from "./Sinais";
 
-type Estado = { s: "carregando" } | { s: "erro"; msg: string } | { s: "ok"; d: RaioxData };
+type Estado = { s: "carregando"; tentativa: number } | { s: "erro"; msg: string } | { s: "ok"; d: RaioxData };
+
+const TENTATIVAS = 3;
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function Raiox({ id, objeto }: { id: string; objeto: string }) {
-  const [st, setSt] = useState<Estado>({ s: "carregando" });
+  const [st, setSt] = useState<Estado>({ s: "carregando", tentativa: 1 });
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let vivo = true;
-    setSt({ s: "carregando" });
-    fetch(`/api/raiox/${id}`)
-      .then(async (r) => {
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
-        return j as RaioxData;
-      })
-      .then((d) => {
-        if (!vivo) return;
-        setSt({ s: "ok", d });
-        window.dispatchEvent(new CustomEvent(EVENTO_SINAIS, { detail: d.sinaisExtras }));
-      })
-      .catch((e) => {
-        if (!vivo) return;
-        setSt({ s: "erro", msg: e instanceof Error ? e.message : String(e) });
+    (async () => {
+      let ultimo: RaioxData | null = null;
+      let msg = "";
+      // o PNCP falha de vez em quando: tenta de novo sozinho antes de mostrar erro
+      for (let n = 1; n <= TENTATIVAS && vivo; n++) {
+        setSt({ s: "carregando", tentativa: n });
+        try {
+          const r = await fetch(`/api/raiox/${id}${n > 1 || tentativa > 0 ? `?t=${Date.now()}` : ""}`);
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.erro ?? `Erro ${r.status}`);
+          ultimo = j as RaioxData;
+          if (!ultimo.falhaTemporaria) break;
+        } catch (e) {
+          msg = e instanceof Error ? e.message : String(e);
+        }
+        if (n < TENTATIVAS) await espera(2500 * n);
+      }
+      if (!vivo) return;
+      if (ultimo) {
+        setSt({ s: "ok", d: ultimo });
+        window.dispatchEvent(new CustomEvent(EVENTO_SINAIS, { detail: ultimo.sinaisExtras }));
+      } else {
+        setSt({ s: "erro", msg });
         window.dispatchEvent(new CustomEvent(EVENTO_SINAIS, { detail: [] }));
-      });
+      }
+    })();
     return () => {
       vivo = false;
     };
@@ -41,7 +53,11 @@ export function Raiox({ id, objeto }: { id: string; objeto: string }) {
     return (
       <section className="section" aria-busy="true" aria-labelledby="s-raiox">
         <h2 id="s-raiox">Raio-X no PNCP e na Receita</h2>
-        <p className="muted small">Buscando itens, vencedores e a empresa. O PNCP limita as consultas, então isso pode levar até um minuto.</p>
+        <p className="muted small" role="status">
+          {st.tentativa > 1
+            ? `O PNCP não respondeu direito. Tentando de novo (${st.tentativa} de ${TENTATIVAS})…`
+            : "Buscando itens, vencedores e a empresa. O PNCP limita as consultas, então isso pode levar até um minuto."}
+        </p>
         <span className="skel" style={{ width: "80%" }} />
         <span className="skel" style={{ width: "65%" }} />
         <span className="skel" style={{ width: "72%" }} />

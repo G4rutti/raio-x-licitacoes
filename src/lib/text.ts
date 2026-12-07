@@ -21,10 +21,22 @@ export function normalize(s: string | null | undefined): string {
 }
 
 /** Palavras que carregam significado (sem stopwords, números ou unidades). */
+const ABREV: Record<string, string> = {
+  equip: "equipamento",
+  equips: "equipamentos",
+  equipto: "equipamento",
+  instal: "instalacao",
+  manut: "manutencao",
+  med: "medicinal",
+  hosp: "hospitalar",
+  mat: "material",
+};
+
 export function keywords(s: string | null | undefined): string[] {
   return normalize(s)
-    .split(" ")
+    .split(/[\s,;:()]+/)
     .map((w) => w.replace(/[,.]+$/g, ""))
+    .map((w) => ABREV[w] ?? w)
     .filter((w) => w.length > 2 && !STOP.has(w) && !/^\d/.test(w) && !/^(mm|cm|kg|kw|kva|led|leds|pvc|ip\d+)$/.test(w));
 }
 
@@ -129,7 +141,10 @@ export function consertaAcentos(s: string): string {
 
 /** Descrições do PNCP às vezes vêm duplicadas (o texto repetido colado). */
 export function dedupeDescricao(s: string): string {
-  const t = consertaAcentos(s).trim();
+  // campos colados sem espaço: "RESENDELocacao" -> "RESENDE Locacao"
+  const t = consertaAcentos(s)
+    .replace(/([A-ZÀ-Ý]{3,})([A-ZÀ-Ý][a-zà-ý]{2,})/g, "$1 $2")
+    .trim();
   for (let len = Math.floor(t.length / 2); len > 40; len--) {
     const head = t.slice(0, len).trim();
     const rest = t.slice(len).trim();
