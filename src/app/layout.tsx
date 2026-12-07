@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/schibsted-grotesk";
+import "@fontsource-variable/funnel-display";
+import "@fontsource-variable/funnel-sans";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
 import { Lateral } from "@/components/Lateral";

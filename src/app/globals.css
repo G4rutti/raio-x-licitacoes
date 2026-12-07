@@ -9,10 +9,11 @@
  * O único acento é um amarelo de marca-texto, usado só como grifo atrás do que
  * pesa, porque é o gesto de quem fiscaliza um documento. Nunca como cor de texto.
  *
- * Tipos: Schibsted Grotesk (grotesca desenhada para um grupo de jornais
- * nórdico; pesos de 400 a 900, boa em tamanho gigante e em texto corrido,
- * algarismos tabulares). IBM Plex Mono só em identificadores (processo, CNPJ)
- * e na pontuação, que são códigos.
+ * Tipos: Funnel Display nos títulos e números grandes, Funnel Sans no corpo
+ * (NORD ID, 2024; escolhida pelo dono entre quatro candidatas com a
+ * referência de fundições como Grilli Type e Klim: grotesca com desenho
+ * próprio nas curvas, sem a cara genérica das sans de produto). IBM Plex Mono
+ * só em identificadores (processo, CNPJ) e na pontuação, que são códigos.
  * Dials: ENERGY 3 / RHYTHM 3 / MOTION 1.
  */
 
@@ -30,7 +31,8 @@
   --grifo-texto: #121517;
   --focus: #121517;
 
-  --sans: "Schibsted Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --display: "Funnel Display Variable", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Funnel Sans Variable", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 
   --r: 3px;
@@ -77,8 +79,7 @@ body {
   font-size: 16px;
   line-height: 1.55;
 }
-/* algarismos tabulares só onde valores ficam em coluna: na Schibsted eles
-   também alargam vírgula e ponto, então em texto corrido ficam proporcionais */
+/* algarismos tabulares só onde valores ficam em coluna */
 td.num,
 .row .val {
   font-variant-numeric: tabular-nums;
@@ -311,6 +312,17 @@ h2,
 h3 {
   text-wrap: balance;
 }
+/* Funnel Display em tudo que é título ou número grande */
+h1,
+h2,
+.marca-nome,
+.cartao .n,
+.destaques .titulo,
+.ficha-rapida dd,
+.verdict,
+.multiplos h3 {
+  font-family: var(--display);
+}
 h2 {
   font-weight: 800;
   font-size: clamp(1.45rem, 2.4vw, 1.9rem);
@@ -362,8 +374,8 @@ h3 {
 .gigante {
   font-weight: 900;
   font-size: clamp(2.5rem, 6.2vw, 5.4rem);
-  line-height: 0.96;
-  letter-spacing: -0.045em;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
   margin: 0 0 1.5rem;
   max-width: 17ch;
 }
@@ -415,7 +427,7 @@ h3 {
   font-weight: 800;
   font-size: clamp(2.2rem, 4vw, 3.2rem);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 .cartao .l {
   font-size: 0.9rem;
@@ -769,8 +781,8 @@ h3 {
 .lede h1 {
   font-weight: 900;
   font-size: clamp(2rem, 5vw, 3.8rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 1.02;
+  letter-spacing: -0.028em;
   margin: 0 0 1rem;
   max-width: 22ch;
 }
