@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Sinal } from "@/lib/risk";
 
+// mesma conta de lib/risk (que é código de servidor)
+const fatorValor = (v: number | null) => 1 + Math.log10(Math.max(v ?? 0, 10_000) / 10_000);
+
 /** Evento que o Raio-X dispara quando acha sinais na empresa. */
 export const EVENTO_SINAIS = "raiox:sinais";
 
@@ -21,7 +24,7 @@ function Item({ s }: { s: Sinal }) {
   );
 }
 
-export function Sinais({ sinais, pontos }: { sinais: Sinal[]; pontos: number }) {
+export function Sinais({ sinais, pontos, valor }: { sinais: Sinal[]; pontos: number; valor: number | null }) {
   const [extras, setExtras] = useState<Sinal[] | null>(null);
 
   useEffect(() => {
@@ -36,6 +39,15 @@ export function Sinais({ sinais, pontos }: { sinais: Sinal[]; pontos: number }) 
         <span className={`stamp${pontos ? "" : " zero"}`}>{pontos.toLocaleString("pt-BR")}</span>
         <span className="small muted">pontos de atenção nos dados do TCE-RJ</span>
       </div>
+      {extras && extras.length > 0 && (
+        <p className="small" style={{ marginTop: "-0.5rem" }}>
+          Somando os sinais da empresa:{" "}
+          <strong>
+            {(Math.round([...sinais, ...extras].reduce((t, x) => t + x.peso, 0) * fatorValor(valor) * 10) / 10).toLocaleString("pt-BR")} pontos
+          </strong>
+          .
+        </p>
+      )}
       <h2 id="s-sinais" style={{ fontSize: "1.25rem" }}>
         O que chama atenção
       </h2>

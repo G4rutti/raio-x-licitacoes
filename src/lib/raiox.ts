@@ -373,13 +373,22 @@ export function sinaisDeFora(emp: Empresa, paradas: ObraParada[], sanc: Sancao[]
     });
   }
   const vigentes = (sanc ?? []).filter((x) => !x.fim || Date.parse(x.fim.split("/").reverse().join("-")) > Date.now());
-  if (vigentes.length)
+  // impedimento, suspensão e inidoneidade proíbem contratar com a administração; multa e advertência não
+  const proibe = vigentes.filter((x) => /impedi|suspens|inidone|proibi/i.test(x.tipo));
+  if (proibe.length)
+    out.push({
+      id: "impedida",
+      titulo: "Empresa proibida de contratar com o poder público",
+      detalhe: `${nome} está no ${proibe[0].cadastro} com “${proibe[0].tipo.toLowerCase()}”, aplicada por ${proibe[0].orgao}${proibe[0].fim ? `, valendo até ${proibe[0].fim}` : ""}. Se a punição alcança a prefeitura de Resende, a empresa nem poderia ter sido contratada.`,
+      pergunta: "A comissão consultou o CEIS e o CNEP antes de habilitar a empresa? A punição alcança o município?",
+      peso: 5,
+    });
+  else if (vigentes.length)
     out.push({
       id: "sancionada",
-      titulo: "Empresa punida no cadastro federal",
-      detalhe: `${nome} está no ${vigentes[0].cadastro} com “${vigentes[0].tipo.toLowerCase()}” aplicada por ${vigentes[0].orgao}${vigentes[0].fim ? `, até ${vigentes[0].fim}` : ""}. Dependendo do tipo, ela nem poderia contratar com a prefeitura.`,
-      pergunta: "A comissão consultou o CEIS e o CNEP antes de habilitar a empresa?",
-      peso: 3,
+      titulo: "Empresa com punição no cadastro federal",
+      detalhe: `${nome} está no ${vigentes[0].cadastro} com “${vigentes[0].tipo.toLowerCase()}” aplicada por ${vigentes[0].orgao}. Esse tipo de punição não proíbe contratar, mas mostra problema em contrato anterior.`,
+      peso: 1,
     });
   return out;
 }
@@ -470,7 +479,9 @@ export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, 
   const idade = anosDesde(emp.abertura);
   const socio = anosDesde(emp.entradaSocioMaisRecente);
 
-  if (idade !== null && idade < 2 && valor >= 500_000)
+  // um sinal por fato: se já disparou "aberta antes do edital", não conta "empresa nova" de novo
+  const ja = (id: string) => out.some((x) => x.id === id);
+  if (idade !== null && idade < 2 && valor >= 500_000 && !ja("aberta_pra_licitacao"))
     out.push({
       id: "empresa_nova",
       titulo: `Empresa com ${anos(idade)} ano${idade >= 1.5 ? "s" : ""} de vida`,
@@ -479,7 +490,7 @@ export function sinaisDaEmpresa(emp: Empresa, hist: HistoricoFornecedor | null, 
       peso: 2,
     });
 
-  if (socio !== null && socio < 4 && valor >= 1_000_000) {
+  if (socio !== null && socio < 4 && valor >= 1_000_000 && !ja("reformada_pra_licitacao")) {
     const entradas = emp.entradasSocios.map(ano);
     out.push({
       id: "socio_recente",

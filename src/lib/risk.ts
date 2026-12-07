@@ -28,7 +28,7 @@ const curto = (n: string) => n.replace(/\s+(LTDA|EIRELI|EPP|ME|S\/?A)\.?$/i, "")
 const rotulo = (l: Licitacao) => l.edital ?? `processo ${l.processoInterno ?? l.processoTce}`;
 
 /** Valor pesa: um sinal num processo de R$ 10 mi importa mais que num de R$ 10 mil. */
-function fatorValor(v: number | null) {
+export function fatorValor(v: number | null) {
   return 1 + Math.log10(Math.max(v ?? 0, 10_000) / 10_000);
 }
 

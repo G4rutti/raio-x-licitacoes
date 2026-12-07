@@ -194,7 +194,7 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
         </div>
 
         <aside className="aside" aria-labelledby="s-sinais">
-          <Sinais sinais={l.sinais} pontos={l.pontos} />
+          <Sinais sinais={l.sinais} pontos={l.pontos} valor={l.valorEstimado} />
         </aside>
       </div>
     </>

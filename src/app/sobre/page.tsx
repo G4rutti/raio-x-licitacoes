@@ -20,6 +20,28 @@ const PESOS: [string, string, string][] = [
   ["orcamento_sigiloso", "Orçamento sigiloso", "0,5"],
 ];
 
+const PESOS_EMPRESA: [string, string, string][] = [
+  ["Proibida de contratar", "Impedimento, suspensão ou inidoneidade valendo no CEIS ou CNEP", "5"],
+  ["Concorrentes com sócio ou endereço em comum", "Entre empresas da mesma disputa com CNPJ conhecido", "3"],
+  ["Aberta pouco antes do edital", "Menos de 12 meses antes, contrato de R$ 200 mil ou mais", "2,5"],
+  ["Concorrentes com telefone ou e-mail igual", "Entre empresas da mesma disputa", "2"],
+  ["Empresa nova", "Menos de 2 anos, contrato de R$ 500 mil ou mais (não conta se o sinal acima disparou)", "2"],
+  ["Obra parada", "A empresa aparece no cadastro de obras paralisadas do TCE-RJ", "2"],
+  ["MEI", "Contrato acima de R$ 81 mil, o teto anual do MEI", "2"],
+  ["CNPJ antigo com dono novo", "Empresa com mais de 3 anos e sócio que entrou menos de 18 meses antes do edital, contrato de R$ 500 mil ou mais", "1,5"],
+  ["Pequena empresa num contrato gigante", "Optante do Simples num contrato acima de R$ 4,8 mi", "1,5"],
+  ["Sócio novo", "Sócio entrou há menos de 4 anos, contrato de R$ 1 mi ou mais (não conta se o sinal acima disparou)", "1"],
+  ["Capital baixo", "Capital social menor que 2% do contrato, contrato de R$ 500 mil ou mais", "1"],
+  ["O CNPJ não cita o que ela vendeu", "Nenhuma atividade na Receita usa as palavras do objeto", "1"],
+  ["Registrada em muitos ramos", "Atividades em 7 ou mais setores da CNAE", "1"],
+  ["Mesmo CNPJ, vários nomes", "Nomes diferentes nos contratos do PNCP", "1"],
+  ["Punição que não proíbe contratar", "Multa ou advertência no CEIS ou CNEP", "1"],
+  ["Concorrentes com e-mail do mesmo domínio", "Provável mesmo contador", "0,5"],
+  ["Sede residencial", "Complemento do endereço com casa, apto, fundos e parecidos", "0,5"],
+  ["E-mail de contador", "E-mail do cadastro com contab, contador ou escritório", "0,5"],
+  ["Concorrente com obra parada", "Uma das perdedoras aparece no cadastro de obras paralisadas", "0,5"],
+];
+
 export default function Sobre() {
   return (
     <>
@@ -80,11 +102,33 @@ export default function Sobre() {
               </tbody>
             </table>
           </div>
+          <h3 style={{ marginTop: "2rem" }}>Sinais da empresa</h3>
           <p className="small muted">
-            O Raio-X de cada licitação acrescenta sinais que dependem da empresa: aberta há menos de 2 anos, sócio novo, Simples Nacional num
-            contrato acima de R$ 4,8 mi, cadastro com dezenas de atividades e uso de nomes diferentes no PNCP. Esses não entram na pontuação da
-            lista, porque exigem consultas que o PNCP limita.
+            Esses saem do Raio-X de cada licitação, que consulta a Receita, o PNCP, o TCE-RJ e o Portal da Transparência na hora. Entram na
+            pontuação mostrada na página da licitação, mas não no ranking da lista, porque calcular para todas as licitações de uma vez esbarra no
+            limite de consultas do PNCP. Cada fato conta uma vez só: quando o mais forte de um par dispara, o mais fraco não conta.
           </p>
+          <div className="tablewrap">
+            <table className="stack">
+              <caption className="visually-hidden">Sinais da empresa e pesos</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Sinal</th>
+                  <th scope="col">Quando dispara</th>
+                  <th scope="col" className="num">Peso</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PESOS_EMPRESA.map(([nome, quando, peso]) => (
+                  <tr key={nome}>
+                    <td>{nome}</td>
+                    <td className="small">{quando}</td>
+                    <td className="num" data-label="Peso">{peso}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
         <section className="section">
           <h2>Limites</h2>
