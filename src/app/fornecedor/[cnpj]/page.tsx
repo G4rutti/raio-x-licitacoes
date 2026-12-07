@@ -170,3 +170,5 @@ export default async function Page(props: PageProps<"/fornecedor/[cnpj]">) {
     </>
   );
 }
+
+export const maxDuration = 300;

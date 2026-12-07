@@ -13,3 +13,5 @@ export async function GET(req: Request) {
     return Response.json({ erro: e instanceof Error ? e.message : "erro" }, { status });
   }
 }
+
+export const maxDuration = 300;

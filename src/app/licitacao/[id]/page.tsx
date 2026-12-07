@@ -128,3 +128,5 @@ export default async function Page(props: PageProps<"/licitacao/[id]">) {
     </>
   );
 }
+
+export const maxDuration = 300;

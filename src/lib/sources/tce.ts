@@ -58,7 +58,7 @@ export type TceContrato = {
 
 async function list<T>(endpoint: string, municipio: string, ano: number): Promise<T[]> {
   const url = `${BASE}/${endpoint}?ano=${ano}&municipio=${encodeURIComponent(municipio)}&inicio=0&limite=50000`;
-  const data = await getJson<unknown>(url, { source: "TCE-RJ", timeoutMs: 60_000 });
+  const data = await getJson<unknown>(url, { source: "TCE-RJ", timeoutMs: 45_000, retries: 1 });
   return firstArray<T>(data);
 }
 
