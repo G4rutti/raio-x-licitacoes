@@ -247,10 +247,19 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
   }
 
   // todas as empresas da disputa, e as ligações entre elas
-  const doPncp = new Map(out.empresas.filter((e) => e.empresa).map((e) => [nomeKey(e.empresa!.razaoSocial), e.cnpj]));
+  const doPncp = new Map<string, string>([
+    ...out.itens.filter((i) => i.fornecedor && i.fornecedorCnpj).map((i) => [nomeKey(i.fornecedor!), i.fornecedorCnpj!] as [string, string]),
+    ...out.empresas.filter((e) => e.empresa).map((e) => [nomeKey(e.empresa!.razaoSocial), e.cnpj] as [string, string]),
+  ]);
   const acha = (nome: string, cnpj: string | null) => cnpj ?? doPncp.get(nomeKey(nome)) ?? mapaCnpj.get(nomeKey(nome)) ?? null;
   out.participantes = [
-    ...l.vencedores.map((v) => ({ nome: v.nome, cnpj: acha(v.nome, v.cnpj ?? cnpjs[0] ?? null), venceu: true, nomeReceita: null })),
+    ...l.vencedores.map((v) => ({
+      nome: v.nome,
+      // com um vencedor só, o CNPJ dos itens no PNCP é dele
+      cnpj: acha(v.nome, v.cnpj ?? (l.vencedores.length === 1 && cnpjs.length === 1 ? cnpjs[0] : null)),
+      venceu: true,
+      nomeReceita: null,
+    })),
     ...l.perdedores.map((n) => ({ nome: n, cnpj: acha(n, null), venceu: false, nomeReceita: null })),
   ];
   const cadastros = new Map<string, Empresa>(out.empresas.filter((e) => e.empresa).map((e) => [e.cnpj, e.empresa!]));
