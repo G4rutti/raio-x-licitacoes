@@ -9,7 +9,18 @@ import { analisarRamos, type Ramos } from "./ramos";
 import { acharLigacoes, type Ligacao, type Participante } from "./ligacoes";
 import { obrasParadas, type ObraParada } from "./sources/obras";
 import { sancoes, sancoesConfiguradas, type Sancao } from "./sources/sancoes";
-import { consultasDoEndereco, consultasDoLugar, fotosPerto, geocodificarEmCascata, linksDoPonto, lugarNoObjeto, type Foto, type Ponto } from "./sources/lugar";
+import {
+  conferePalavras,
+  consultasDoEndereco,
+  consultasDoLugar,
+  enderecoNoObjeto,
+  fotosPerto,
+  geocodificarEmCascata,
+  linksDoPonto,
+  lugarNoObjeto,
+  type Foto,
+  type Ponto,
+} from "./sources/lugar";
 import { tce } from "./sources/tce";
 import { nomeKey } from "./licitacoes";
 import type { Licitacao } from "./licitacoes";
@@ -92,6 +103,14 @@ export async function resolverPncp(l: Licitacao, m: Municipio): Promise<CompraRe
   return null;
 }
 
+/** Palavras de licitação que aparecem em qualquer objeto e não dizem o que foi comprado. */
+const JARGAO = new Set(
+  ("empreitada preco precos menor unitario global execucao execucoes material materiais obra obras lote lotes item itens valor objeto " +
+    "contrato contratos registro ata pregao eletronico licitacao processo regime tipo julgamento anexo termo referencia edital " +
+    "quantitativos estimados estimado exercicio periodo meses ano anual mensal unidade unidades conforme especificacoes descritas " +
+    "objetivando visando destinado destinados destinadas administracao publica orgao orgaos solicitacao requisicao demais").split(" "),
+);
+
 export async function historicoFornecedor(cnpj: string): Promise<HistoricoFornecedor> {
   const tipos = ["contrato", "edital"] as const;
   const docs: HistoricoFornecedor["documentos"] = [];
@@ -128,7 +147,7 @@ export async function historicoFornecedor(cnpj: string): Promise<HistoricoFornec
   }
   docs.sort((a, b) => b.data.localeCompare(a.data));
   const conta = new Map<string, number>();
-  for (const d of docs) for (const w of new Set(keywords(d.objeto))) if (w.length > 3) conta.set(w, (conta.get(w) ?? 0) + 1);
+  for (const d of docs) for (const w of new Set(keywords(d.objeto))) if (w.length > 3 && !JARGAO.has(w)) conta.set(w, (conta.get(w) ?? 0) + 1);
   const palavras = [...conta]
     .filter(([, n]) => n >= 2)
     .sort((a, b) => b[1] - a[1])
@@ -267,7 +286,10 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
       venceu: true,
       nomeReceita: null,
     })),
-    ...l.perdedores.map((n) => ({ nome: n, cnpj: acha(n, null), venceu: false, nomeReceita: null })),
+    // em licitação por item a mesma empresa ganha uns e perde outros: aparece uma vez, como vencedora
+    ...l.perdedores
+      .filter((n) => !l.vencedores.some((v) => nomeKey(v.nome) === nomeKey(n)))
+      .map((n) => ({ nome: n, cnpj: acha(n, null), venceu: false, nomeReceita: null })),
   ];
   const cadastros = new Map<string, Empresa>(out.empresas.filter((e) => e.empresa).map((e) => [e.cnpj, e.empresa!]));
   for (const p of out.participantes.slice(0, 10)) {
@@ -286,9 +308,22 @@ export async function montarRaiox(l: Licitacao, m: Municipio): Promise<Raiox> {
   const paradasDosOutros = out.participantes.filter((p) => !p.venceu && p.cnpj && paradas.some((o) => o.cnpj === p.cnpj));
 
   // onde a obra ou o serviço acontece
-  const lugar = lugarNoObjeto(l.objeto);
+  // só quando é obra ou serviço feito no lugar; seringa "para uso no hospital" não precisa de mapa
+  const ehNoLugar = /reforma|amplia|constru|obra|paviment|instala|rede el[eé]tr|predial|pintura|drenagem|recupera|restaura|demoli|cobertura|telhado|ilumina|urbaniza|paisag/i.test(l.objeto);
+  const lugar = ehNoLugar ? lugarNoObjeto(l.objeto) : null;
   if (lugar) {
-    const ponto = await geocodificarEmCascata(consultasDoLugar(lugar, m.nome));
+    // endereço escrito no objeto vem primeiro; o nome do lugar só serve se o mapa achar esse nome mesmo
+    const end = enderecoNoObjeto(l.objeto);
+    const porEndereco = end
+      ? await geocodificarEmCascata(
+          [
+            ...(end.numero ? ([[`${end.rua} ${end.numero}, ${m.nome}`, "endereco"]] as [string, Ponto["precisao"]][]) : []),
+            [`${end.rua}, ${m.nome}`, "rua"],
+          ],
+          conferePalavras(end.rua),
+        )
+      : null;
+    const ponto = porEndereco ?? (await geocodificarEmCascata(consultasDoLugar(lugar, m.nome), conferePalavras(lugar)));
     if (ponto) {
       const fotos = await fotosPerto(ponto, 300).catch(() => [] as Foto[]);
       out.local = { texto: lugar, ponto, links: linksDoPonto(ponto), fotos };

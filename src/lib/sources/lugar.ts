@@ -53,12 +53,31 @@ export async function fotosPerto(p: Ponto, raio = 400): Promise<Foto[]> {
 }
 
 /** Tenta da consulta mais precisa para a menos precisa; o OpenStreetMap é exigente com o formato. */
-export async function geocodificarEmCascata(consultas: [string, Ponto["precisao"]][]): Promise<Ponto | null> {
+export async function geocodificarEmCascata(consultas: [string, Ponto["precisao"]][], confere?: (p: Ponto) => boolean): Promise<Ponto | null> {
   for (const [q, precisao] of consultas) {
     const p = await geocodificar(q, precisao).catch(() => null);
-    if (p) return p;
+    if (p && (!confere || confere(p))) return p;
   }
   return null;
+}
+
+const sem = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const GENERICAS = new Set(["escola", "municipal", "estadual", "hospital", "rua", "avenida", "estrada", "praca", "centro", "unidade", "basica", "saude", "posto", "creche", "bairro", "travessa", "rodovia", "sede", "casa", "professor", "professora", "doutor", "dona"]);
+
+/** O ponto achado tem que citar alguma palavra própria do lugar (nome, rua), senão o mapa caiu em outro lugar. */
+export function conferePalavras(lugar: string) {
+  const proprias = sem(lugar)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4 && !GENERICAS.has(w) && !/^(para|pelo|pela|dos|das)$/.test(w));
+  return (p: Ponto) => !proprias.length || proprias.some((w) => sem(p.nome).includes(w));
+}
+
+/** Endereço escrito no objeto ("RUA EDUARDO COTRIM - 391- LAVAPÉS"). */
+export function enderecoNoObjeto(objeto: string): { rua: string; numero: string | null } | null {
+  const m = objeto.match(/\b((?:rua|avenida|av\.|estrada|travessa|rodovia|alameda)\s+[^,\d–-]{3,60})(?:[,–-]\s*)?(\d{1,5})?/i);
+  if (m) m[1] = m[1].replace(/\s+n[ºo°.]*\s*$/i, "").trim();
+  if (!m) return null;
+  return { rua: m[1].trim(), numero: m[2] ?? null };
 }
 
 /** Consultas para a sede a partir do endereço da Receita ("ESTRADA DE SAO PEDRO, 285 · PACHECO · Sao Goncalo/RJ"). */
